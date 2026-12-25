@@ -205,4 +205,4 @@ bun test           # fast unit tests (~15ms)
 
 ## License
 
-[MIT](LICENSE) © 2026 Davlatjon Shavkatov
+[MIT](LICENSE)
