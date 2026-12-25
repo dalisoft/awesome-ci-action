@@ -1,0 +1,94 @@
+export type CheckMode = 'check' | 'skip';
+
+export interface PrValidationConfig {
+  branch: CheckMode;
+  commits: CheckMode;
+  presets: string;
+  title: CheckMode;
+}
+
+export interface ReviewerConfig {
+  email: string;
+  gpg_key?: string;
+  gpg_passphrase?: string;
+  name: string;
+}
+
+export interface AuditConfig {
+  allowed_files: string[];
+  auto_merge: boolean;
+  auto_merge_min_score: number;
+  blocked_hosts: string[];
+  criteria: {
+    exclude: string;
+    extra_rules?: string[];
+    include: string;
+  };
+  ignored_sections: string[];
+  max_added_entries_for_automerge: number;
+  minimum_account_age: number;
+  minimum_github_stars: number;
+  minimum_project_age: number;
+  models: {
+    decision: string;
+    embed: string;
+    embed_dim: number;
+    vision: string;
+  };
+  pr: PrValidationConfig;
+  reject_max_score: number;
+  require_starred: boolean;
+  reviewer: ReviewerConfig;
+  signed_commits: boolean;
+}
+
+export const DEFAULT_CONFIG: AuditConfig = {
+  allowed_files: ['README.md'],
+  auto_merge: false,
+  auto_merge_min_score: 0.88,
+  blocked_hosts: [
+    'x.com',
+    'twitter.com',
+    't.co',
+    'youtube.com',
+    'youtu.be',
+    'medium.com',
+    'reddit.com'
+  ],
+  criteria: {
+    exclude: 'Dead site, parked domain, wrapper, spam, duplicate, or off-topic',
+    extra_rules: [],
+    include: 'Active, legitimate, well-documented product or OSS project'
+  },
+  ignored_sections: [
+    'contents',
+    'table of contents',
+    'contributing',
+    'license',
+    'legend',
+    'about'
+  ],
+  max_added_entries_for_automerge: 1,
+  minimum_account_age: 45,
+  minimum_github_stars: 10,
+  minimum_project_age: 45,
+  models: {
+    decision: 'typesafeai-jev-1-16-0',
+    embed: 'perplexity/pplx-embed-v2-context-9b',
+    embed_dim: 2048,
+    vision: 'gemini-3-8-flash'
+  },
+  pr: {
+    branch: 'skip',
+    commits: 'skip',
+    presets: 'conventional-commits',
+    title: 'skip'
+  },
+  reject_max_score: 0.38,
+  require_starred: true,
+  reviewer: {
+    email: 'awesome-audit@users.noreply.github.com',
+    name: 'Awesome Audit Bot'
+  },
+  signed_commits: true
+};
