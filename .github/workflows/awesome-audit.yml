@@ -83,17 +83,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - if: github.event_name == 'pull_request_target'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
-      - uses: rvben/rumdl@v0.4.3
+      - uses: rvben/rumdl@v0.4.4
         with:
           config: .rumdl.toml
           command: fmt-check
@@ -117,24 +117,24 @@ jobs:
       passed: ${{ steps.gate.outputs.passed }}
     steps:
       - name: Checkout base repo (trusted)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Checkout PR head (data only, never executed)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
       - name: Checkout awesome-audit engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
           path: _audit
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2.2.0
       - name: Run Deterministic Pre-Flight (No DB / No Firecrawl / No LLM)
         id: gate
         env:
@@ -182,24 +182,24 @@ jobs:
       fit_score: ${{ steps.run.outputs.fit_score }}
     steps:
       - name: Checkout base repo (trusted)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Checkout PR head (data only, never executed)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
       - name: Checkout awesome-audit engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
           path: _audit
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2.2.0
       - name: Run Product Audit
         id: run
         env:
@@ -281,22 +281,22 @@ jobs:
   sync-neon-db:
     name: Sync README & Embeddings to Neon
     needs: lint
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result == 'success' && secrets.DATABASE_URL != '' }}
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
           path: _audit
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2.2.0
       - name: Sync repo items & section centroids
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -305,6 +305,10 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           CONFIG_PATH: ${{ inputs.config_path }}
         run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL not configured; skipping Neon sync."
+            exit 0
+          fi
           bun run _audit/src/cli/sync-db.ts \
             --readme=README.md \
             --config="$CONFIG_PATH"
