@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
+import { loadConfig } from '../src/config/load.ts';
+import { sanitizeText } from '../src/providers/llm.ts';
+import { resolveVerdict } from '../src/providers/score.ts';
+
+describe('config loader & verdict logic', () => {
+  test('loads YAML config with reviewer and pr objects', () => {
+    const cfg = loadConfig(
+      join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')
+    );
+    expect(cfg.minimum_account_age).toBe(45);
+    expect(cfg.minimum_project_age).toBe(45);
+    expect(cfg.reviewer.name).toBe('Awesome Audit Bot');
+    expect(cfg.pr.title).toBe('check');
+    expect(cfg.pr.commits).toBe('skip');
+    expect(cfg.auto_merge).toBe(false);
+  });
+
+  test('keeps shadowMode true when auto_merge is false', () => {
+    const out = resolveVerdict(DEFAULT_CONFIG, {
+      addedCount: 1,
+      alive: true,
+      fitScore: 0.93,
+      hardBlockers: [],
+      reasons: []
+    });
+    expect(out.verdict).toBe('AUTO_MERGE');
+    expect(out.shadowMode).toBe(true);
+    expect(out.safeToAutoMerge).toBe(false);
+  });
+
+  test('enables safeToAutoMerge only when auto_merge=true and all gates pass', () => {
+    const enabled = { ...DEFAULT_CONFIG, auto_merge: true };
+    const pass = resolveVerdict(enabled, {
+      addedCount: 1,
+      alive: true,
+      fitScore: 0.91,
+      hardBlockers: [],
+      reasons: []
+    });
+    expect(pass.safeToAutoMerge).toBe(true);
+
+    const blocked = resolveVerdict(enabled, {
+      addedCount: 1,
+      alive: true,
+      fitScore: 0.91,
+      hardBlockers: ['Duplicate'],
+      reasons: []
+    });
+    expect(blocked.verdict).toBe('REJECT');
+    expect(blocked.safeToAutoMerge).toBe(false);
+  });
+
+  test('sanitizes control characters safely', () => {
+    expect(sanitizeText('Hello\u0000\n\tWorld', 50)).toBe('Hello World');
+  });
+});
