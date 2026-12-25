@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { SQL } from 'bun';
+import { SQL, type TransactionSQL } from 'bun';
 
 export type DbClient = SQL;
+export type SqlExecutor = SQL | TransactionSQL;
+
+export { runMigrations } from './migrate.ts';
 
 export function connectDb(): DbClient | null {
   const url = process.env.DATABASE_URL;
@@ -17,9 +18,15 @@ export function connectDb(): DbClient | null {
   });
 }
 
-export async function runMigrations(sql: DbClient): Promise<void> {
-  const schemaPath = join(import.meta.dir, '..', '..', 'sql', '001_init.sql');
-  await sql.unsafe(readFileSync(schemaPath, 'utf8'));
+export async function withRepoContext<T>(
+  sql: DbClient,
+  repo: string,
+  fn: (tx: TransactionSQL) => Promise<T>
+): Promise<T> {
+  return sql.begin(async (tx) => {
+    await tx`SELECT set_config('app.repo', ${repo}, true)`;
+    return fn(tx);
+  });
 }
 
 export function toVectorLiteral(vec: number[] | Float32Array): string {

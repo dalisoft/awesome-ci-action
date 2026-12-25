@@ -8,8 +8,12 @@ if (!sql) {
 }
 
 try {
-  await runMigrations(sql);
-  console.log('Neon Postgres schema migrated (pgvector + pg_trgm + tables).');
+  const ran = await runMigrations(sql);
+  console.log(
+    ran.length > 0
+      ? `Applied ${ran.length} migration(s): ${ran.join(', ')}`
+      : 'Neon Postgres schema is already up to date.'
+  );
 } finally {
   await sql.close();
 }

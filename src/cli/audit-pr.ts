@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { diffAddedEntries } from '../checks/diff.ts';
 import { loadConfig } from '../config/load.ts';
 import { recordPrAudit } from '../db/audits.ts';
-import { connectDb, runMigrations } from '../db/client.ts';
+import { connectDb } from '../db/client.ts';
 import { checkDedup } from '../db/dedup.ts';
 import { upsertPrComment } from '../github/comments.ts';
 import { formatAuditBody } from '../github/format.ts';
@@ -32,7 +32,6 @@ async function main() {
 
   const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
   const sql = connectDb();
-  if (sql) await runMigrations(sql);
 
   try {
     const added = diffAddedEntries(
