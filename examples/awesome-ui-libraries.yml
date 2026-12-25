@@ -1,0 +1,26 @@
+# .github/awesome-audit.yml for dalisoft/awesome-ui-libraries
+minimum_account_age: 45
+minimum_project_age: 45
+minimum_github_stars: 20
+require_starred: true
+signed_commits: true
+auto_merge_min_score: 0.88
+
+reviewer:
+  name: Awesome Audit Bot
+  email: bot@dalisoft.dev
+
+models:
+  embed: perplexity/pplx-embed-v2-context-9b
+  embed_dim: 2048
+  vision: gemini-3-8-flash
+  decision: typesafeai-jev-1-16-0
+
+criteria:
+  include: >
+    Frontend UI component library, Shadcn/Tailwind kit, animation/blocks collection,
+    dashboard/website template, CSS/styling framework, design inspiration gallery,
+    or UI design prompts/skills/official MCP
+  exclude: >
+    Backend hosting service, CLI coding agent, CMS/ERP, desktop OS utility,
+    or outdated/dead UI template

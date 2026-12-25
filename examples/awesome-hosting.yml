@@ -1,0 +1,31 @@
+# .github/awesome-audit.yml for dalisoft/awesome-hosting
+minimum_account_age: 45
+minimum_project_age: 45
+minimum_github_stars: 15
+require_starred: true
+signed_commits: true
+auto_merge_min_score: 0.88
+
+pr:
+  presets: conventional-commits
+  title: check    # check | skip (default: skip)
+  commits: skip   # check | skip (default: skip)
+  branch: skip    # check | skip (default: skip)
+
+reviewer:
+  name: Awesome Audit Bot
+  email: bot@dalisoft.dev
+
+models:
+  embed: perplexity/pplx-embed-v2-context-9b
+  embed_dim: 2048
+  vision: gemini-3-8-flash
+  decision: typesafeai-jev-1-16-0
+
+criteria:
+  include: >
+    Cloud hosting provider, VPS/VDS, BaaS, container/PaaS platform, serverless/static host,
+    managed database, GPU cloud, or multi-model LLM inference/gateway/router/proxy API
+  exclude: >
+    Coding library, UI component kit, CMS, blog post, raw model weights,
+    managed AI-agent wrapper, dead site, or non-hosting tool

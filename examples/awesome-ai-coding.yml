@@ -1,0 +1,24 @@
+# .github/awesome-audit.yml for dalisoft/awesome-ai-coding
+minimum_account_age: 45
+minimum_project_age: 45
+minimum_github_stars: 15
+require_starred: true
+signed_commits: true
+auto_merge_min_score: 0.88
+
+reviewer:
+  name: Awesome Audit Bot
+  email: bot@dalisoft.dev
+
+models:
+  embed: perplexity/pplx-embed-v2-context-9b
+  embed_dim: 2048
+  vision: gemini-3-8-flash
+  decision: typesafeai-jev-1-16-0
+
+criteria:
+  include: >
+    AI code editor/IDE, IDE extension, AI coding agent, multi-agent coding orchestrator,
+    coding SaaS, coding LLM proxy/router/official subscription, or AI coding dev tool
+  exclude: >
+    Raw model weights, generic non-coding chatbot, UI component kit, CMS, VPS host, or dead site

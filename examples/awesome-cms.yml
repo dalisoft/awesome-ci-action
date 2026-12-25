@@ -1,0 +1,25 @@
+# .github/awesome-audit.yml for dalisoft/awesome-cms
+minimum_account_age: 45
+minimum_project_age: 45
+minimum_github_stars: 15
+require_starred: true
+signed_commits: true
+auto_merge_min_score: 0.88
+
+reviewer:
+  name: Awesome Audit Bot
+  email: bot@dalisoft.dev
+
+models:
+  embed: perplexity/pplx-embed-v2-context-9b
+  embed_dim: 2048
+  vision: gemini-3-8-flash
+  decision: typesafeai-jev-1-16-0
+
+criteria:
+  include: >
+    Headless CMS, Admin CMS, Traditional CMS, Code CMS, DB-as-CMS,
+    ERP, EMR, CRM, LMS, blog engine, or low-code/no-code internal-tools builder
+  exclude: >
+    UI component library, Docker/PaaS host, coding agent, linter,
+    generic database without admin UI, or abandoned/archived project

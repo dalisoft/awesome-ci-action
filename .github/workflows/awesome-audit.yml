@@ -1,0 +1,310 @@
+name: Awesome Audit (Reusable)
+
+# Safe pull_request_target reusable workflow for awesome-* repos:
+#   - Base branch (trusted) provides workflow, .rumdl.toml, and .github/awesome-audit.yml
+#   - PR head (untrusted) is checked out into ./pr with persist-credentials: false and NEVER executed
+#   - Auto-merge for external PRs requires explicit UNSAFE_ALLOW_AUTO_MERGE == '1' AND all hard gates green
+
+on:
+  workflow_call:
+    inputs:
+      config_path:
+        description: "Path to .github/awesome-audit.yml in the caller repo"
+        type: string
+        default: ".github/awesome-audit.yml"
+      minimum_account_age:
+        description: "Minimum GitHub account age in days"
+        type: number
+        default: 45
+      minimum_project_age:
+        description: "Minimum project / domain age in days"
+        type: number
+        default: 45
+      require_starred:
+        description: "Check whether the PR author starred this repository"
+        type: boolean
+        default: true
+      signed_commits:
+        description: "Require verified signed commits on PRs"
+        type: boolean
+        default: true
+      auto_merge:
+        description: "Enable auto-merge for qualifying external PRs (pass vars.UNSAFE_ALLOW_AUTO_MERGE == '1')"
+        type: boolean
+        default: false
+      reviewer:
+        description: "YAML object string: name, email (gpg_key goes in secrets.REVIEWER_GPG_KEY)"
+        type: string
+        default: |
+          name: Awesome Audit Bot
+          email: awesome-audit@users.noreply.github.com
+      pr:
+        description: "YAML object string for PR validation (presets, title, commits, branch)"
+        type: string
+        default: ""
+      maintainer_login:
+        description: "Maintainer GitHub username (skips external product audit)"
+        type: string
+        default: "dalisoft"
+      audit_ref:
+        description: "Branch/tag of dalisoft/awesome-ci-action to run"
+        type: string
+        default: "main"
+    secrets:
+      DATABASE_URL:
+        description: "Neon Postgres connection string (pgvector + pg_trgm)"
+        required: false
+      LLM_BASE_URL:
+        description: "Neon AI Gateway or OpenAI-compatible base URL"
+        required: false
+      LLM_API_KEY:
+        description: "API key for LLM_BASE_URL"
+        required: false
+      FIRECRAWL_API_KEY:
+        description: "Optional Firecrawl API key (falls back to plain fetch if unset)"
+        required: false
+      REVIEWER_GPG_KEY:
+        description: "Optional armored GPG private key for signed bot commits"
+        required: false
+      REVIEWER_GPG_PASSPHRASE:
+        description: "Optional GPG key passphrase"
+        required: false
+      REVIEWER_TOKEN:
+        description: "Optional PAT/App token for reviewer identity (defaults to GITHUB_TOKEN)"
+        required: false
+
+permissions: {}
+
+jobs:
+  lint:
+    name: PR Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+      - uses: rvben/rumdl@v0.4.3
+        with:
+          config: .rumdl.toml
+          command: fmt-check
+          path: ${{ github.event_name == 'pull_request_target' && 'pr' || '' }}
+
+  preflight:
+    name: Pre-Flight Gate (Zero-Token Deterministic Checks)
+    needs: lint
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login != inputs.maintainer_login &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      passed: ${{ steps.gate.outputs.passed }}
+    steps:
+      - name: Checkout base repo (trusted)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout PR head (data only, never executed)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+      - name: Checkout awesome-audit engine
+        uses: actions/checkout@v4
+        with:
+          repository: dalisoft/awesome-ci-action
+          ref: ${{ inputs.audit_ref }}
+          path: _audit
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Run Deterministic Pre-Flight (No DB / No Firecrawl / No LLM)
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          INPUT_MINIMUM_ACCOUNT_AGE: ${{ inputs.minimum_account_age }}
+          INPUT_MINIMUM_PROJECT_AGE: ${{ inputs.minimum_project_age }}
+          INPUT_REQUIRE_STARRED: ${{ inputs.require_starred }}
+          INPUT_SIGNED_COMMITS: ${{ inputs.signed_commits }}
+          INPUT_REVIEWER: ${{ inputs.reviewer }}
+          INPUT_PR: ${{ inputs.pr }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          MAINTAINER_LOGIN: ${{ inputs.maintainer_login }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: |
+          bun run _audit/src/cli/preflight.ts \
+            --base-readme=README.md \
+            --head-readme=pr/README.md \
+            --config="$CONFIG_PATH"
+
+  product-audit:
+    name: Product Audit (Neon DB + Firecrawl + Vision + Decision)
+    needs: preflight
+    if: >-
+      !cancelled() &&
+      needs.preflight.result == 'success' &&
+      needs.preflight.outputs.passed == 'true' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login != inputs.maintainer_login &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      verdict: ${{ steps.run.outputs.verdict }}
+      safe_to_automerge: ${{ steps.run.outputs.safe_to_automerge }}
+      fit_score: ${{ steps.run.outputs.fit_score }}
+    steps:
+      - name: Checkout base repo (trusted)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout PR head (data only, never executed)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+      - name: Checkout awesome-audit engine
+        uses: actions/checkout@v4
+        with:
+          repository: dalisoft/awesome-ci-action
+          ref: ${{ inputs.audit_ref }}
+          path: _audit
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Run Product Audit
+        id: run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          REVIEWER_GPG_KEY: ${{ secrets.REVIEWER_GPG_KEY }}
+          REVIEWER_GPG_PASSPHRASE: ${{ secrets.REVIEWER_GPG_PASSPHRASE }}
+          UNSAFE_ALLOW_AUTO_MERGE: ${{ inputs.auto_merge && '1' || '0' }}
+          INPUT_MINIMUM_ACCOUNT_AGE: ${{ inputs.minimum_account_age }}
+          INPUT_MINIMUM_PROJECT_AGE: ${{ inputs.minimum_project_age }}
+          INPUT_REQUIRE_STARRED: ${{ inputs.require_starred }}
+          INPUT_SIGNED_COMMITS: ${{ inputs.signed_commits }}
+          INPUT_REVIEWER: ${{ inputs.reviewer }}
+          INPUT_PR: ${{ inputs.pr }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          MAINTAINER_LOGIN: ${{ inputs.maintainer_login }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: |
+          bun run _audit/src/cli/audit-pr.ts \
+            --base-readme=README.md \
+            --head-readme=pr/README.md \
+            --config="$CONFIG_PATH"
+
+  maintainer-lgtm:
+    name: LGTM (Maintainer)
+    needs: lint
+    if: >-
+      !cancelled() &&
+      needs.lint.result == 'success' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login == inputs.maintainer_login &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Auto-approve maintainer PR
+        env:
+          GH_TOKEN: ${{ secrets.REVIEWER_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM!"
+
+  automerge:
+    name: Auto-merge
+    needs: [lint, preflight, product-audit]
+    if: >-
+      !cancelled() &&
+      needs.lint.result == 'success' &&
+      github.event_name == 'pull_request_target' &&
+      (
+        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (inputs.auto_merge && needs.preflight.result == 'success' && needs.preflight.outputs.passed == 'true' && needs.product-audit.result == 'success' && needs.product-audit.outputs.safe_to_automerge == 'true')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Approve and enable auto-merge (squash)
+        env:
+          GH_TOKEN: ${{ secrets.REVIEWER_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM! Approved by Awesome Audit."
+          gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash
+
+  sync-neon-db:
+    name: Sync README & Embeddings to Neon
+    needs: lint
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result == 'success' && secrets.DATABASE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: dalisoft/awesome-ci-action
+          ref: ${{ inputs.audit_ref }}
+          path: _audit
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Sync repo items & section centroids
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: |
+          bun run _audit/src/cli/sync-db.ts \
+            --readme=README.md \
+            --config="$CONFIG_PATH"
