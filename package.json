@@ -8,6 +8,7 @@
     "audit:pr": "bun run src/cli/audit-pr.ts",
     "calibrate": "bun run src/cli/calibrate.ts",
     "check": "biome check --write .",
+    "db:maintain": "bun run src/cli/maintain.ts",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:md": "bunx rumdl check --config .rumdl.toml .",
