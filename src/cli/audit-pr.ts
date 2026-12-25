@@ -1,0 +1,152 @@
+#!/usr/bin/env bun
+import { readFileSync } from 'node:fs';
+import { diffAddedEntries } from '../checks/diff.ts';
+import { loadConfig } from '../config/load.ts';
+import { recordPrAudit } from '../db/audits.ts';
+import { connectDb, runMigrations } from '../db/client.ts';
+import { checkDedup } from '../db/dedup.ts';
+import { upsertPrComment } from '../github/comments.ts';
+import { formatAuditBody } from '../github/format.ts';
+import { inspectEntryWithCache } from '../providers/inspect-cached.ts';
+import { resolveVerdict, scoreEntry } from '../providers/score.ts';
+import type { VlmAuditResult } from '../providers/vision.ts';
+import { arg, getGhToken, isSkippedAuthor, setOutput } from './env.ts';
+
+const MARKER = '<!-- awesome-audit-report -->';
+
+async function main() {
+  const repo = arg('repo') || process.env.GITHUB_REPOSITORY || '';
+  const prNumber = Number(arg('pr') || process.env.PR_NUMBER || 0);
+  const commitSha = arg('sha') || process.env.PR_HEAD_SHA || '';
+  const author = arg('author') || process.env.PR_AUTHOR || '';
+  const token = getGhToken();
+  if (!repo || !prNumber || !author || !token) {
+    throw new Error('Missing repo/pr/author/token');
+  }
+
+  if (isSkippedAuthor(author)) {
+    setOutput('verdict', 'SKIPPED');
+    setOutput('safe_to_automerge', 'false');
+    return;
+  }
+
+  const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
+  const sql = connectDb();
+  if (sql) await runMigrations(sql);
+
+  try {
+    const added = diffAddedEntries(
+      readFileSync(arg('base-readme') || 'README.md', 'utf8'),
+      readFileSync(arg('head-readme') || 'pr/README.md', 'utf8'),
+      cfg.ignored_sections
+    );
+    const entry = added[0];
+    const hardBlockers: string[] = [];
+    const reasons: string[] =
+      added.length > 1
+        ? [`${added.length} entries added — manual review.`]
+        : [];
+
+    let alive = false;
+    let httpStatus = 0;
+    let projectAgeDays: number | null = null;
+    let vlm: VlmAuditResult | null = null;
+    let embedScore: number | null = null;
+    let decisionScore: number | null = null;
+    let fitScore: number | null = null;
+    let predictedSection = '';
+
+    if (entry) {
+      if (sql) {
+        const dup = await checkDedup(sql, repo, entry.urlKey, entry.title);
+        if (dup) {
+          hardBlockers.push(
+            `Duplicate (\`${dup.status}\`): **${dup.title}** (${dup.sourceRef || dup.section}).`
+          );
+        }
+      }
+
+      const web = await inspectEntryWithCache(sql, cfg, repo, entry, token);
+      ({ alive, httpStatus, projectAgeDays, vlm } = web);
+      if (!alive) hardBlockers.push(`URL unreachable (HTTP ${httpStatus}).`);
+      if (vlm && (!vlm.alive || !vlm.is_real_product)) {
+        hardBlockers.push('Visual audit flagged non-product/dead site.');
+      }
+      if (vlm?.red_flags?.length) {
+        reasons.push(`VLM flags: ${vlm.red_flags.join('; ')}`);
+      }
+
+      const scored = await scoreEntry(sql, cfg, repo, entry, web.mainMd, vlm);
+      ({ decisionScore, embedScore, fitScore, predictedSection } = scored);
+      if (scored.sectionNote) reasons.push(scored.sectionNote);
+    }
+
+    const { badge, safeToAutoMerge, shadowMode, verdict } = resolveVerdict(
+      cfg,
+      { addedCount: added.length, alive, fitScore, hardBlockers, reasons }
+    );
+    const vlmLine = vlm
+      ? `\`${vlm.pricing_model}\` · freeTier=${vlm.has_free_tier} · OSS=${vlm.is_open_source} · UI=\`${vlm.ui_quality}\``
+      : undefined;
+
+    const body = formatAuditBody({
+      alive,
+      badge,
+      decisionScore,
+      embedScore,
+      entry,
+      fitScore,
+      hardBlockers,
+      httpStatus,
+      marker: MARKER,
+      payload: {
+        decision_score: decisionScore,
+        embed_score: embedScore,
+        fit_score: fitScore,
+        predicted_section: predictedSection,
+        reviewer: { email: cfg.reviewer.email, name: cfg.reviewer.name },
+        shadow_mode: shadowMode,
+        verdict
+      },
+      predictedSection,
+      reasons,
+      safeToAutoMerge,
+      shadowMode,
+      vlmLine,
+      vlmSummary: vlm?.summary
+    });
+
+    await upsertPrComment(repo, prNumber, MARKER, body, token);
+    if (sql) {
+      await recordPrAudit(sql, {
+        accountAgeDays: null,
+        author,
+        authorStarred: true,
+        autoMerged: safeToAutoMerge,
+        commitSha,
+        decisionScore,
+        embedScore,
+        fitScore,
+        predictedSection,
+        prNumber,
+        projectAgeDays,
+        reasons: [...hardBlockers, ...reasons],
+        repo,
+        shadowMode,
+        targetSection: entry?.section || '',
+        url: entry?.url || '',
+        urlKey: entry?.urlKey || '',
+        verdict,
+        vlmJson: vlm as unknown as Record<string, unknown> | null
+      });
+    }
+
+    setOutput('verdict', verdict);
+    setOutput('safe_to_automerge', String(safeToAutoMerge));
+    setOutput('fit_score', String(fitScore ?? 0));
+  } finally {
+    if (sql) await sql.close();
+  }
+}
+
+await main();
