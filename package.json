@@ -1,0 +1,27 @@
+{
+  "name": "awesome-ci-action",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "audit:pr": "bun run src/cli/audit-pr.ts",
+    "calibrate": "bun run src/cli/calibrate.ts",
+    "check": "biome check --write .",
+    "format": "biome format --write .",
+    "lint": "biome lint .",
+    "lint:md": "bunx rumdl check --config .rumdl.toml .",
+    "migrate": "bun run src/cli/migrate.ts",
+    "preflight": "bun run src/cli/preflight.ts",
+    "prepare": "lefthook install",
+    "sync": "bun run src/cli/sync-db.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/bun": "latest",
+    "lefthook": "^2.3.3",
+    "typescript": "^7.1.2"
+  }
+}
