@@ -83,11 +83,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - if: github.event_name == 'pull_request_target'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
@@ -117,18 +117,18 @@ jobs:
       passed: ${{ steps.gate.outputs.passed }}
     steps:
       - name: Checkout base repo (trusted)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Checkout PR head (data only, never executed)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
       - name: Checkout awesome-audit engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
@@ -182,18 +182,18 @@ jobs:
       fit_score: ${{ steps.run.outputs.fit_score }}
     steps:
       - name: Checkout base repo (trusted)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Checkout PR head (data only, never executed)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
       - name: Checkout awesome-audit engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
@@ -287,10 +287,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: dalisoft/awesome-ci-action
           ref: ${{ inputs.audit_ref }}
