@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
-import { resolveVerdict } from '../src/providers/score.ts';
+import { blendFitScore, resolveVerdict } from '../src/providers/score.ts';
 
 describe('config loader & verdict logic', () => {
   test('loads YAML config with reviewer and pr objects', () => {
@@ -55,5 +55,23 @@ describe('config loader & verdict logic', () => {
 
   test('sanitizes control characters safely', () => {
     expect(sanitizeText('Hello\u0000\n\tWorld', 50)).toBe('Hello World');
+  });
+
+  test('blends single-decision and dual-decision fit scores cleanly', () => {
+    expect(blendFitScore(0.8, 0.9, null)).toBe(0.85);
+    expect(blendFitScore(0.8, 0.9, 0.7)).toBe(0.815);
+    expect(blendFitScore(null, 0.9, 0.7)).toBe(0.82);
+    expect(blendFitScore(null, null, 0.75)).toBe(0.75);
+    expect(blendFitScore(null, null, null)).toBeNull();
+  });
+
+  test('loads optional decision_secondary model from env', () => {
+    process.env.INPUT_DECISION_SECONDARY_MODEL = 'nace-ai/drex-max-v2';
+    try {
+      const cfg = loadConfig();
+      expect(cfg.models.decision_secondary).toBe('nace-ai/drex-max-v2');
+    } finally {
+      delete process.env.INPUT_DECISION_SECONDARY_MODEL;
+    }
   });
 });

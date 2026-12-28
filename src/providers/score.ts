@@ -2,7 +2,7 @@ import type { ParsedEntry } from '../checks/diff.ts';
 import type { AuditConfig } from '../config/defaults.ts';
 import type { DbClient } from '../db/client.ts';
 import { matchSectionAndFit } from '../db/vectors.ts';
-import { decisionFitScore } from './decision.ts';
+import { decisionFitScore, secondaryDecisionFitScore } from './decision.ts';
 import { embedTexts } from './embed.ts';
 import type { VlmAuditResult } from './vision.ts';
 
@@ -11,7 +11,25 @@ export interface ScoreOutcome {
   embedScore: number | null;
   fitScore: number | null;
   predictedSection: string;
+  secondaryDecisionScore?: number | null;
   sectionNote?: string;
+}
+
+export function blendFitScore(
+  embed: number | null,
+  primary: number | null,
+  secondary: number | null
+): number | null {
+  if (embed != null && primary != null && secondary != null) {
+    return Number((0.25 * embed + 0.45 * primary + 0.3 * secondary).toFixed(4));
+  }
+  if (primary != null && secondary != null) {
+    return Number((0.6 * primary + 0.4 * secondary).toFixed(4));
+  }
+  if (embed != null && primary != null) {
+    return Number((0.5 * embed + 0.5 * primary).toFixed(4));
+  }
+  return primary ?? secondary ?? embed;
 }
 
 export async function scoreEntry(
@@ -42,11 +60,12 @@ export async function scoreEntry(
     .filter(Boolean)
     .join('\n');
 
-  const [vecs, decisionScore] = await Promise.all([
+  const [vecs, decisionScore, secondaryDecisionScore] = await Promise.all([
     sql
       ? embedTexts([text], cfg.models.embed, 'query').catch(() => null)
       : Promise.resolve(null),
-    decisionFitScore(cfg, repo, text).catch(() => null)
+    decisionFitScore(cfg, repo, text).catch(() => null),
+    secondaryDecisionFitScore(cfg, repo, text).catch(() => null)
   ]);
 
   let embedScore: number | null = null;
@@ -69,16 +88,18 @@ export async function scoreEntry(
     }
   }
 
-  const fitScore =
-    embedScore != null && decisionScore != null
-      ? Number((0.5 * embedScore + 0.5 * decisionScore).toFixed(4))
-      : (decisionScore ?? embedScore);
+  const fitScore = blendFitScore(
+    embedScore,
+    decisionScore,
+    secondaryDecisionScore
+  );
 
   return {
     decisionScore,
     embedScore,
     fitScore,
     predictedSection,
+    secondaryDecisionScore,
     sectionNote
   };
 }

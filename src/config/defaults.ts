@@ -31,6 +31,7 @@ export interface AuditConfig {
   minimum_project_age: number;
   models: {
     decision: string;
+    decision_secondary?: string;
     embed: string;
     embed_dim: number;
     vision: string;
@@ -74,6 +75,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
   minimum_project_age: 45,
   models: {
     decision: 'typesafeai-jev-1-16-0',
+    decision_secondary: '',
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,
     vision: 'gemini-3-8-flash'

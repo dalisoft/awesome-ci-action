@@ -50,6 +50,26 @@ export async function fetchGitHubProjectInfo(
   }
 }
 
+export async function fetchGitHubReadme(
+  ghRepo: string,
+  token: string
+): Promise<string> {
+  try {
+    const r = await ghApi<{ content?: string; encoding?: string }>(
+      `repos/${ghRepo}/readme`,
+      token
+    );
+    if (!r.content) return '';
+    const decoded =
+      r.encoding === 'base64'
+        ? Buffer.from(r.content.replace(/\s+/g, ''), 'base64').toString('utf8')
+        : r.content;
+    return decoded.trim().slice(0, 6000);
+  } catch {
+    return '';
+  }
+}
+
 export async function fetchDomainAgeDays(host: string): Promise<number | null> {
   const parts = host.toLowerCase().split('.').filter(Boolean);
   if (parts.length < 2) return null;

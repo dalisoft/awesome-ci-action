@@ -2,7 +2,8 @@ import type { ParsedEntry } from '../checks/diff.ts';
 import {
   extractGitHubRepo,
   fetchDomainAgeDays,
-  fetchGitHubProjectInfo
+  fetchGitHubProjectInfo,
+  fetchGitHubReadme
 } from '../checks/project.ts';
 import type { AuditConfig } from '../config/defaults.ts';
 import { getCachedUrl, saveCachedUrl } from '../db/cache.ts';
@@ -42,11 +43,22 @@ export async function inspectEntryWithCache(
   }
 
   const ghRepo = extractGitHubRepo(entry.url);
-  const [ghRes, rdapDays, webRes] = await Promise.all([
+  const [ghRes, ghReadme, rdapDays] = await Promise.all([
     ghRepo ? fetchGitHubProjectInfo(ghRepo, token) : Promise.resolve(null),
-    ghRepo ? Promise.resolve(null) : fetchDomainAgeDays(entry.host),
-    inspectWebPages(entry.url)
+    ghRepo ? fetchGitHubReadme(ghRepo, token) : Promise.resolve(''),
+    ghRepo ? Promise.resolve(null) : fetchDomainAgeDays(entry.host)
   ]);
+  const webRes =
+    ghRepo && ghReadme.length > 60
+      ? {
+          alive: true,
+          finalUrl: entry.url,
+          httpStatus: 200,
+          mainMarkdown: ghReadme,
+          pricingMarkdown: '',
+          pricingUrl: ''
+        }
+      : await inspectWebPages(entry.url);
 
   let vlm: VlmAuditResult | null = null;
   if (webRes.alive && process.env.LLM_BASE_URL && process.env.LLM_API_KEY) {
