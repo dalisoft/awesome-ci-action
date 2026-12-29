@@ -65,4 +65,23 @@ describe('url-key & diff parser', () => {
     ).toBe('dalisoft/awesome-hosting');
     expect(extractGitHubRepo('https://sliplane.io')).toBeNull();
   });
+
+  test('parses markdown tables, multi-column rows, and bare autolinks', () => {
+    const md = [
+      '## VPS',
+      '| [Fasting Host](https://fasting.host) | [Nano](https://fasting.host/vps) (4.99 $/m) | No |',
+      '## Headless CMS',
+      '| moduix | Multiple | <https://github.com/Blinks44/moduix> | <https://moduix.dev> | - |',
+      '## Resources',
+      '- <https://toolbout.com/compare>'
+    ].join('\n');
+
+    const entries = parseReadmeEntries(md, []);
+    expect(entries).toHaveLength(3);
+    expect(entries[0].title).toBe('Fasting Host');
+    expect(entries[0].pricingUrl).toBe('https://fasting.host/vps');
+    expect(entries[1].title).toBe('moduix');
+    expect(entries[1].url).toBe('https://moduix.dev');
+    expect(entries[2].url).toBe('https://toolbout.com/compare');
+  });
 });

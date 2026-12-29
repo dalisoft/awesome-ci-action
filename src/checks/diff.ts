@@ -1,8 +1,10 @@
 import { normalizeUrlKey } from '../config/url-key.ts';
+import { parseTableRow } from './table.ts';
 
 export interface ParsedEntry {
   description: string;
   host: string;
+  pricingUrl?: string;
   rawLine: string;
   section: string;
   title: string;
@@ -10,22 +12,34 @@ export interface ParsedEntry {
   urlKey: string;
 }
 
-const LINK_RE =
-  /^\s*[-*]\s+\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)(?:\s*[-–—:]\s*(.*))?$/;
+const BULLET_LINK_RE =
+  /^\s*[-*]\s+\[([^\]]+)\](?:\((https?:\/\/[^\s)]+)\)|\[([^\]]+)\])(?:\s*[-–—:]\s*(.*))?$/;
+const BULLET_AUTO_RE = /^\s*[-*]\s+<(https?:\/\/[^>]+)>(?:\s*[-–—:]\s*(.*))?$/;
+const REF_DEF_RE = /^\s*\[([^\]]+)\]:\s*(https?:\/\/\S+)/;
 
 export function parseReadmeEntries(
   markdown: string,
   ignoredSections: string[] = []
 ): ParsedEntry[] {
   const ignored = new Set(ignoredSections.map((s) => s.toLowerCase()));
+  const refs = new Map<string, string>();
+  const lines = markdown.split(/\r?\n/);
+  for (const line of lines) {
+    const rm = line.match(REF_DEF_RE);
+    if (rm) refs.set(rm[1].toLowerCase(), rm[2].trim());
+  }
+
   const stack: Array<{ level: number; title: string }> = [];
   const items: ParsedEntry[] = [];
 
-  for (const line of markdown.split(/\r?\n/)) {
+  for (const line of lines) {
     const h = line.match(/^(#{2,6})\s+(.+?)\s*$/);
     if (h) {
       const level = h[1].length;
-      const title = h[2].replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+      const title = h[2]
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/<[^>]+>/g, '')
+        .trim();
       while (stack.length && stack[stack.length - 1].level >= level)
         stack.pop();
       stack.push({ level, title });
@@ -34,24 +48,46 @@ export function parseReadmeEntries(
     const leaf = stack[stack.length - 1]?.title?.toLowerCase() || '';
     if (ignored.has(leaf)) continue;
 
-    const m = line.match(LINK_RE);
-    if (!m) continue;
-    const [, title, url, desc = ''] = m;
-    const { cleanUrl, host, urlKey } = normalizeUrlKey(url);
     const section = stack
       .map((s) => s.title)
       .filter((s) => !ignored.has(s.toLowerCase()))
       .join(' > ');
 
-    items.push({
-      description: desc.trim(),
-      host,
-      rawLine: line.trim(),
-      section,
-      title: title.trim(),
-      url: cleanUrl,
-      urlKey
-    });
+    const bm = line.match(BULLET_LINK_RE);
+    if (bm) {
+      const url = bm[2] || refs.get((bm[3] || '').toLowerCase()) || '';
+      if (url.startsWith('http')) {
+        const { cleanUrl, host, urlKey } = normalizeUrlKey(url);
+        items.push({
+          description: (bm[4] || '').trim(),
+          host,
+          rawLine: line.trim(),
+          section,
+          title: bm[1].trim(),
+          url: cleanUrl,
+          urlKey
+        });
+      }
+      continue;
+    }
+
+    const ba = line.match(BULLET_AUTO_RE);
+    if (ba) {
+      const { cleanUrl, host, urlKey } = normalizeUrlKey(ba[1]);
+      items.push({
+        description: (ba[2] || '').trim(),
+        host,
+        rawLine: line.trim(),
+        section,
+        title: host,
+        url: cleanUrl,
+        urlKey
+      });
+      continue;
+    }
+
+    const row = parseTableRow(line, section, refs);
+    if (row) items.push(row);
   }
   return items;
 }

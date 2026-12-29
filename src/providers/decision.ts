@@ -35,11 +35,16 @@ export async function queryDecisionModel(
     opts.model.includes('gemini-decision') ||
     opts.model.includes('d1.3');
 
+  const extra = opts.cfg.criteria.extra_rules?.length
+    ? ` ${opts.cfg.criteria.extra_rules.join(' ')}`
+    : '';
+  const includeText = `${opts.cfg.criteria.include.trim()}${extra}`;
+
   const question = useNoul
     ? {
         criteria: {
           false: opts.cfg.criteria.exclude,
-          true: opts.cfg.criteria.include
+          true: includeText
         },
         instructions: `Does this project belong in ${opts.repo}?`,
         type: 'noul'
@@ -47,7 +52,7 @@ export async function queryDecisionModel(
     : {
         criteria: {
           NO: opts.cfg.criteria.exclude,
-          YES: opts.cfg.criteria.include
+          YES: includeText
         },
         description: `Does this project belong in ${opts.repo}?`,
         type: 'choice'

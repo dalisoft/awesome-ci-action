@@ -18,18 +18,24 @@ export interface ScoreOutcome {
 export function blendFitScore(
   embed: number | null,
   primary: number | null,
-  secondary: number | null
+  secondary: number | null,
+  vlmFit: number | null = null,
+  embedWeight = 0.2
 ): number | null {
-  if (embed != null && primary != null && secondary != null) {
-    return Number((0.25 * embed + 0.45 * primary + 0.3 * secondary).toFixed(4));
+  const decision =
+    primary != null && secondary != null
+      ? 0.6 * primary + 0.4 * secondary
+      : (primary ?? secondary);
+  const judge =
+    decision != null && vlmFit != null
+      ? 0.6 * decision + 0.4 * vlmFit
+      : (decision ?? vlmFit);
+  const w = Math.max(0, Math.min(1, embedWeight));
+  if (embed != null && judge != null && w > 0) {
+    return Number((w * embed + (1 - w) * judge).toFixed(4));
   }
-  if (primary != null && secondary != null) {
-    return Number((0.6 * primary + 0.4 * secondary).toFixed(4));
-  }
-  if (embed != null && primary != null) {
-    return Number((0.5 * embed + 0.5 * primary).toFixed(4));
-  }
-  return primary ?? secondary ?? embed;
+  const res = judge ?? embed;
+  return res != null ? Number(res.toFixed(4)) : null;
 }
 
 export async function scoreEntry(
@@ -91,7 +97,9 @@ export async function scoreEntry(
   const fitScore = blendFitScore(
     embedScore,
     decisionScore,
-    secondaryDecisionScore
+    secondaryDecisionScore,
+    vlm?.fit_score ?? null,
+    cfg.checks.embed_weight
   );
 
   return {

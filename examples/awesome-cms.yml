@@ -14,13 +14,20 @@ reviewer:
 models:
   embed: perplexity/pplx-embed-v2-context-9b
   embed_dim: 2048
-  vision: deepseek-v4-1-flash-1214-fast
+  vision: gpt-5-4-nano
   decision: typesafeai-jev-1-16-0
+
+checks:
+  embed_weight: 0
+  require_english: true
+  require_public_pricing: false
+  require_self_serve: false
+  verify_pricing_table: false
 
 criteria:
   include: >
     Headless CMS, Admin CMS, Traditional CMS, Code CMS, DB-as-CMS,
     ERP, EMR, CRM, LMS, blog engine, or low-code/no-code internal-tools builder
   exclude: >
-    UI component library, Docker/PaaS host, coding agent, linter,
-    generic database without admin UI, or abandoned/archived project
+    UI component library, admin dashboard template, Docker/PaaS host, coding agent,
+    linter, generic database without admin UI, or abandoned/archived project

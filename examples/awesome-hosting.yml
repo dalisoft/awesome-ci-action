@@ -20,8 +20,15 @@ reviewer:
 models:
   embed: perplexity/pplx-embed-v2-context-9b
   embed_dim: 2048
-  vision: deepseek-v4-1-flash-1214-fast
+  vision: gpt-5-4-nano
   decision: typesafeai-jev-1-16-0
+
+checks:
+  embed_weight: 0.25
+  require_english: true
+  require_public_pricing: true
+  require_self_serve: true
+  verify_pricing_table: true
 
 criteria:
   include: >
@@ -29,4 +36,7 @@ criteria:
     managed database, GPU cloud, cloud AI sandboxes, or multi-model LLM inference/gateway/router/proxy/subscription API
   exclude: >
     Coding library, UI component kit, CMS, blog post, raw model weights,
-    managed AI-agent wrapper, dead site, or non-hosting tool
+    managed AI-agent wrapper, game server host, dead site, or non-hosting tool
+  extra_rules:
+    - 'Prices must be flat monthly (no yearly discount) rounded to $/m, sorted by price ascending then alphabetically.'
+    - 'Pricing links must point to a public web page (not an API endpoint) with self-serve signup.'

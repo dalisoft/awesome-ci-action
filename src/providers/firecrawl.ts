@@ -45,7 +45,12 @@ async function scrapePage(url: string, apiKey: string) {
   };
 }
 
-async function plainFetch(url: string): Promise<FirecrawlResult> {
+async function fetchPlainText(url: string): Promise<{
+  alive: boolean;
+  finalUrl: string;
+  httpStatus: number;
+  text: string;
+}> {
   try {
     const res = await fetch(url, {
       headers: {
@@ -65,27 +70,45 @@ async function plainFetch(url: string): Promise<FirecrawlResult> {
       alive: res.status >= 200 && res.status < 400 && text.length > 80,
       finalUrl: res.url || url,
       httpStatus: res.status,
-      mainMarkdown: text,
-      pricingMarkdown: '',
-      pricingUrl: ''
+      text
     };
   } catch {
-    return {
-      alive: false,
-      finalUrl: url,
-      httpStatus: 0,
-      mainMarkdown: '',
-      pricingMarkdown: '',
-      pricingUrl: ''
-    };
+    return { alive: false, finalUrl: url, httpStatus: 0, text: '' };
   }
 }
 
-export async function inspectWebPages(url: string): Promise<FirecrawlResult> {
+async function plainFetch(
+  url: string,
+  hintPricingUrl?: string
+): Promise<FirecrawlResult> {
+  const main = await fetchPlainText(url);
+  let pricingUrl = '';
+  let pricingMarkdown = '';
+  if (main.alive && hintPricingUrl && hintPricingUrl !== url) {
+    const p = await fetchPlainText(hintPricingUrl);
+    if (p.alive) {
+      pricingUrl = p.finalUrl;
+      pricingMarkdown = p.text.slice(0, 5000);
+    }
+  }
+  return {
+    alive: main.alive,
+    finalUrl: main.finalUrl,
+    httpStatus: main.httpStatus,
+    mainMarkdown: main.text,
+    pricingMarkdown,
+    pricingUrl
+  };
+}
+
+export async function inspectWebPages(
+  url: string,
+  hintPricingUrl?: string
+): Promise<FirecrawlResult> {
   const fcKey = (process.env.FIRECRAWL_API_KEY || '').trim();
-  if (!fcKey) return plainFetch(url);
+  if (!fcKey) return plainFetch(url, hintPricingUrl);
   const main = await scrapePage(url, fcKey);
-  if (!main) return plainFetch(url);
+  if (!main) return plainFetch(url, hintPricingUrl);
 
   const alive =
     main.statusCode >= 200 &&
@@ -97,17 +120,20 @@ export async function inspectWebPages(url: string): Promise<FirecrawlResult> {
 
   if (alive && !url.includes('github.com')) {
     const host = new URL(main.sourceURL || url).hostname;
-    const found = main.links.find((l) => {
-      try {
-        const u = new URL(l, main.sourceURL);
-        return (
-          u.hostname === host &&
-          /\/(pricing|plans|billing)(\/|$)/i.test(u.pathname)
-        );
-      } catch {
-        return false;
-      }
-    });
+    const found =
+      hintPricingUrl && hintPricingUrl !== url
+        ? hintPricingUrl
+        : main.links.find((l) => {
+            try {
+              const u = new URL(l, main.sourceURL);
+              return (
+                u.hostname === host &&
+                /\/(pricing|plans|billing)(\/|$)/i.test(u.pathname)
+              );
+            } catch {
+              return false;
+            }
+          });
     if (found) {
       const p = await scrapePage(found, fcKey);
       if (

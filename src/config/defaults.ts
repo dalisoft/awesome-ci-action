@@ -1,5 +1,13 @@
 export type CheckMode = 'check' | 'skip';
 
+export interface AuditChecksConfig {
+  embed_weight: number;
+  require_english: boolean;
+  require_public_pricing: boolean;
+  require_self_serve: boolean;
+  verify_pricing_table: boolean;
+}
+
 export interface PrValidationConfig {
   branch: CheckMode;
   commits: CheckMode;
@@ -19,6 +27,7 @@ export interface AuditConfig {
   auto_merge: boolean;
   auto_merge_min_score: number;
   blocked_hosts: string[];
+  checks: AuditChecksConfig;
   criteria: {
     exclude: string;
     extra_rules?: string[];
@@ -56,6 +65,13 @@ export const DEFAULT_CONFIG: AuditConfig = {
     'medium.com',
     'reddit.com'
   ],
+  checks: {
+    embed_weight: 0.2,
+    require_english: true,
+    require_public_pricing: false,
+    require_self_serve: false,
+    verify_pricing_table: false
+  },
   criteria: {
     exclude: 'Dead site, parked domain, wrapper, spam, duplicate, or off-topic',
     extra_rules: [],
@@ -78,7 +94,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     decision_secondary: '',
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,
-    vision: 'deepseek-v4-1-flash-1214-fast'
+    vision: 'gpt-5-4-nano'
   },
   pr: {
     branch: 'skip',

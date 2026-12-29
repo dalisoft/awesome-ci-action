@@ -14,14 +14,23 @@ reviewer:
 models:
   embed: perplexity/pplx-embed-v2-context-9b
   embed_dim: 2048
-  vision: deepseek-v4-1-flash-1214-fast
+  vision: gpt-5-4-nano
   decision: typesafeai-jev-1-16-0
+
+checks:
+  embed_weight: 0
+  require_english: true
+  require_public_pricing: false
+  require_self_serve: false
+  verify_pricing_table: true
 
 criteria:
   include: >
     AI code editor/IDE, IDE extension, AI coding agent, multi-agent coding orchestrator,
     coding SaaS, coding LLM proxy/router/official subscription, or AI coding dev tool
   exclude: >
-    Raw model weights, generic non-coding chatbot, UI component kit, CMS, VPS host, or dead site
+    Raw model weights, generic non-coding chatbot, AI code detector for teachers,
+    UI component kit, CMS, VPS host, or dead site
   extra_rules:
     - 'Providers > Subscriptions accepts official first-party subscriptions and legitimate official-partnership token passes/plans (e.g., Vercel Token Pass, RouterPlus DeepSeek Pass, Kilo Pass, Cline Pass); unofficial/shadow reseller proxies go to Providers > Proxy services.'
+    - 'Use flat monthly pricing without yearly discount calculations and direct links without referrals or bottom reference cites.'

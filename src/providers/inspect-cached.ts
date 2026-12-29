@@ -58,7 +58,7 @@ export async function inspectEntryWithCache(
           pricingMarkdown: '',
           pricingUrl: ''
         }
-      : await inspectWebPages(entry.url);
+      : await inspectWebPages(entry.url, entry.pricingUrl);
 
   let vlm: VlmAuditResult | null = null;
   if (webRes.alive && process.env.LLM_BASE_URL && process.env.LLM_API_KEY) {

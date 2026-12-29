@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { evaluateVlmChecks } from '../src/checks/entry.ts';
 import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
@@ -57,12 +58,50 @@ describe('config loader & verdict logic', () => {
     expect(sanitizeText('Hello\u0000\n\tWorld', 50)).toBe('Hello World');
   });
 
-  test('blends single-decision and dual-decision fit scores cleanly', () => {
-    expect(blendFitScore(0.8, 0.9, null)).toBe(0.85);
-    expect(blendFitScore(0.8, 0.9, 0.7)).toBe(0.815);
-    expect(blendFitScore(null, 0.9, 0.7)).toBe(0.82);
-    expect(blendFitScore(null, null, 0.75)).toBe(0.75);
+  test('blends decision, VLM, and per-repo embed_weight cleanly', () => {
+    expect(blendFitScore(0.8, 0.9, null, null, 0.25)).toBe(0.875);
+    expect(blendFitScore(0.8, 0.9, null, 0.7, 0)).toBe(0.82);
+    expect(blendFitScore(0.8, 0.9, 0.7, null, 0.2)).toBe(0.816);
+    expect(blendFitScore(null, 0.9, 0.7, null, 0)).toBe(0.82);
+    expect(blendFitScore(null, null, 0.75, null, 0)).toBe(0.75);
     expect(blendFitScore(null, null, null)).toBeNull();
+  });
+
+  test('enforces per-repo VLM checks (pricing, self-serve, English, API link)', () => {
+    const hostingCfg = loadConfig(
+      join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')
+    );
+    expect(hostingCfg.checks.embed_weight).toBe(0.25);
+    expect(hostingCfg.checks.verify_pricing_table).toBe(true);
+
+    const flags = evaluateVlmChecks(
+      hostingCfg,
+      {
+        description: 'VPS',
+        host: 'example.com',
+        pricingUrl: 'https://example.com/api/pricing.json',
+        rawLine: '',
+        section: 'VPS',
+        title: 'Example',
+        url: 'https://example.com',
+        urlKey: 'example.com'
+      },
+      {
+        alive: true,
+        has_free_tier: false,
+        has_public_pricing: false,
+        is_english: false,
+        is_open_source: false,
+        is_real_product: true,
+        is_self_serve: false,
+        price_matches_table: false,
+        pricing_model: 'paid_only',
+        red_flags: [],
+        summary: 'Test',
+        ui_quality: 'medium'
+      }
+    );
+    expect(flags).toHaveLength(5);
   });
 
   test('loads optional decision_secondary model from env', () => {

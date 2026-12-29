@@ -49,6 +49,7 @@ export function loadConfig(configPath?: string): AuditConfig {
       file.auto_merge_min_score ??
       DEFAULT_CONFIG.auto_merge_min_score,
     blocked_hosts: file.blocked_hosts ?? DEFAULT_CONFIG.blocked_hosts,
+    checks: { ...DEFAULT_CONFIG.checks, ...(file.checks || {}) },
     criteria: { ...DEFAULT_CONFIG.criteria, ...(file.criteria || {}) },
     ignored_sections: file.ignored_sections ?? DEFAULT_CONFIG.ignored_sections,
     minimum_account_age:

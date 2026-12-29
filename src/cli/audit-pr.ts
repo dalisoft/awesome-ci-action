@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
 import { diffAddedEntries } from '../checks/diff.ts';
+import { evaluateVlmChecks } from '../checks/entry.ts';
 import { loadConfig } from '../config/load.ts';
 import { recordPrAudit } from '../db/audits.ts';
 import { connectDb } from '../db/client.ts';
@@ -71,9 +72,7 @@ async function main() {
       if (vlm && (!vlm.alive || !vlm.is_real_product)) {
         hardBlockers.push('Visual audit flagged non-product/dead site.');
       }
-      if (vlm?.red_flags?.length) {
-        reasons.push(`VLM flags: ${vlm.red_flags.join('; ')}`);
-      }
+      reasons.push(...evaluateVlmChecks(cfg, entry, vlm));
 
       const scored = await scoreEntry(sql, cfg, repo, entry, web.mainMd, vlm);
       ({ decisionScore, embedScore, fitScore, predictedSection } = scored);
