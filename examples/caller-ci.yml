@@ -20,7 +20,6 @@ jobs:
   audit:
     uses: dalisoft/awesome-ci-action/.github/workflows/awesome-audit.yml@v0.0.2
     with:
-      audit_ref: v0.0.2
       config_path: .github/awesome-audit.yml
       auto_merge: ${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}
     secrets:
