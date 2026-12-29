@@ -1,13 +1,14 @@
 import type { AuditConfig } from '../config/defaults.ts';
 import type { VlmAuditResult } from '../providers/vision.ts';
 import type { ParsedEntry } from './diff.ts';
+import { buildLocalIndex } from './local-index.ts';
 import type { CheckItem } from './pr.ts';
 import {
   extractGitHubRepo,
   fetchDomainAgeDays,
   fetchGitHubProjectInfo
 } from './project.ts';
-import { checkUrlHygiene } from './url.ts';
+import { checkUrlHygiene, resolveFinalUrl } from './url.ts';
 
 export async function runEntryChecks(
   entry: ParsedEntry,
@@ -16,39 +17,54 @@ export async function runEntryChecks(
   token: string
 ): Promise<CheckItem[]> {
   const checks: CheckItem[] = [checkUrlHygiene(entry, cfg.blocked_hosts)];
+  const ghRepo = extractGitHubRepo(entry.url);
+  const [ghInfo, rdapDays, resolved] = await Promise.all([
+    ghRepo ? fetchGitHubProjectInfo(ghRepo, token) : Promise.resolve(null),
+    ghRepo ? Promise.resolve(null) : fetchDomainAgeDays(entry.host),
+    resolveFinalUrl(entry.url)
+  ]);
 
-  const dupUrl = baseEntries.find((e) => e.urlKey === entry.urlKey);
-  const dupTitle = baseEntries.find(
-    (e) => e.title.toLowerCase() === entry.title.toLowerCase()
-  );
-  checks.push({
-    detail: dupUrl
-      ? `URL already in \`${dupUrl.section}\``
-      : dupTitle
-        ? `Title exists in \`${dupTitle.section}\``
-        : 'Unique',
-    fixHint: 'Project is already listed in README.md.',
-    id: 'readme_dedup',
-    label: 'No Duplicate in README',
-    ok: !dupUrl && !dupTitle
-  });
+  const localIndex = buildLocalIndex(baseEntries);
+  try {
+    const dup =
+      localIndex.findNearDuplicate(entry) ||
+      (resolved
+        ? baseEntries.find((e) => e.urlKey === resolved.urlKey) || null
+        : null);
+    checks.push({
+      detail: dup
+        ? `Matches \`${dup.title}\` in \`${dup.section}\``
+        : 'Unique (local SQLite FTS5 + TF-IDF)',
+      fixHint: 'Project (or its redirected domain) is already in README.md.',
+      id: 'readme_dedup',
+      label: 'No Duplicate in README',
+      ok: !dup
+    });
+  } finally {
+    localIndex.close();
+  }
+
+  if (resolved && resolved.host !== entry.host) {
+    checks.push({
+      detail: `Redirects \`${entry.host}\` → \`${resolved.host}\``,
+      fixHint: `Use the canonical final URL (\`${resolved.finalUrl}\`) instead of a redirect.`,
+      id: 'domain_redirect',
+      label: 'Direct Canonical Domain',
+      ok: false
+    });
+  }
 
   const dLen = entry.description.length;
+  const isBareLink = entry.rawLine.startsWith('- <');
   checks.push({
     detail: !entry.section
       ? 'Missing section heading'
       : `${dLen} chars in \`${entry.section}\``,
-    fixHint: 'Place under a category heading with a 12–280 char description.',
+    fixHint: 'Place under a valid category heading.',
     id: 'description_section',
-    label: 'Section & Description',
-    ok: Boolean(entry.section) && dLen >= 12 && dLen <= 280
+    label: 'Section & Format',
+    ok: Boolean(entry.section) && (isBareLink || dLen <= 320)
   });
-
-  const ghRepo = extractGitHubRepo(entry.url);
-  const [ghInfo, rdapDays] = await Promise.all([
-    ghRepo ? fetchGitHubProjectInfo(ghRepo, token) : Promise.resolve(null),
-    ghRepo ? Promise.resolve(null) : fetchDomainAgeDays(entry.host)
-  ]);
 
   const age = ghInfo ? ghInfo.ageDays : rdapDays;
   if (age != null) {

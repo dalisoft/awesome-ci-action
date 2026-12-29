@@ -1,3 +1,4 @@
+import { normalizeUrlKey } from '../config/url-key.ts';
 import type { ParsedEntry } from './diff.ts';
 import type { CheckItem } from './pr.ts';
 
@@ -52,4 +53,26 @@ export function checkUrlHygiene(
     label: 'URL Rules (HTTPS, clean, non-blocked)',
     ok: issues.length === 0
   };
+}
+
+export async function resolveFinalUrl(url: string): Promise<{
+  finalUrl: string;
+  host: string;
+  urlKey: string;
+} | null> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AwesomeAuditBot/1.0)'
+      },
+      method: 'HEAD',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(6000)
+    });
+    const finalUrl = res.url || url;
+    const { cleanUrl, host, urlKey } = normalizeUrlKey(finalUrl);
+    return { finalUrl: cleanUrl, host, urlKey };
+  } catch {
+    return null;
+  }
 }
