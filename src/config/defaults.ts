@@ -44,6 +44,7 @@ export interface AuditConfig {
     embed: string;
     embed_dim: number;
     vision: string;
+    vision_reasoning_effort?: 'high' | 'low' | 'medium';
   };
   pr: PrValidationConfig;
   reject_max_score: number;
@@ -94,7 +95,8 @@ export const DEFAULT_CONFIG: AuditConfig = {
     decision_secondary: '',
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,
-    vision: 'gpt-5-4-nano'
+    vision: 'gpt-6-luna',
+    vision_reasoning_effort: 'medium'
   },
   pr: {
     branch: 'skip',

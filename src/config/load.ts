@@ -82,7 +82,15 @@ export function loadConfig(configPath?: string): AuditConfig {
       vision:
         process.env.INPUT_VISION_MODEL ||
         file.models?.vision ||
-        DEFAULT_CONFIG.models.vision
+        DEFAULT_CONFIG.models.vision,
+      vision_reasoning_effort:
+        (process.env.INPUT_VISION_REASONING_EFFORT as
+          | 'high'
+          | 'low'
+          | 'medium'
+          | undefined) ||
+        file.models?.vision_reasoning_effort ||
+        DEFAULT_CONFIG.models.vision_reasoning_effort
     },
     pr: { ...DEFAULT_CONFIG.pr, ...(file.pr || {}), ...(pr || {}) },
     reject_max_score:

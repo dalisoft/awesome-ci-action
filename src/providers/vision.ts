@@ -73,14 +73,21 @@ export async function visionAudit(
       type: 'image_url'
     });
 
+  const body: Record<string, unknown> = {
+    max_tokens: 4096,
+    messages: [{ content, role: 'user' }],
+    model: cfg.models.vision,
+    response_format: { type: 'json_object' }
+  };
+  const effort = cfg.models.vision_reasoning_effort;
+  if (effort) {
+    body.reasoning_effort = effort;
+  } else if (!/^(gpt-[56]|o[134])/i.test(cfg.models.vision)) {
+    body.temperature = 0;
+  }
+
   const res = await fetch(endpoint, {
-    body: JSON.stringify({
-      max_tokens: 4096,
-      messages: [{ content, role: 'user' }],
-      model: cfg.models.vision,
-      response_format: { type: 'json_object' },
-      temperature: 0
-    }),
+    body: JSON.stringify(body),
     headers: {
       Authorization: `Bearer ${getLlmKey()}`,
       'Content-Type': 'application/json'

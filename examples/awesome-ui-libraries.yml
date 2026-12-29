@@ -14,7 +14,8 @@ reviewer:
 models:
   embed: perplexity/pplx-embed-v2-context-9b
   embed_dim: 2048
-  vision: gpt-5-4-nano
+  vision: gpt-6-luna
+  vision_reasoning_effort: medium
   decision: typesafeai-jev-1-16-0
 
 checks:
