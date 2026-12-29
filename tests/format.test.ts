@@ -49,8 +49,9 @@ describe('formatPreflightBody', () => {
         onBehalfOfUrl: 'https://github.com/dalisoft'
       }
     );
-    expect(body).toContain('Unfortunately, this PR is being closed:');
-    expect(body).toContain('- **Rejected:** Project is only 1 day(s) old.');
+    expect(body).toContain('Hey @bob, thank you for your contribution!');
+    expect(body).toContain('Project is only 1 day(s) old.');
+    expect(body).not.toContain('Before I can review');
   });
 });
 

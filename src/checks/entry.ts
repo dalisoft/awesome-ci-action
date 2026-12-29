@@ -72,7 +72,7 @@ export async function runEntryChecks(
       cfg.auto_close_project_age > 0 && age <= cfg.auto_close_project_age;
     checks.push({
       closeReason: autoClose
-        ? `This project/domain is only **${age} day(s)** old. Projects must be at least **${cfg.minimum_project_age} days** old (PRs for projects ≤ ${cfg.auto_close_project_age} days old are automatically closed). Feel free to re-open once it reaches ${cfg.minimum_project_age} days!`
+        ? `Your project does not meet the minimum age requirement (**${age}d** old, minimum is **${cfg.minimum_project_age} days**).\n\nOnce your project reaches at least **${cfg.minimum_project_age} days**, feel free to open a PR again and I'm happy to review and merge!`
         : undefined,
       detail: `**${age}d** old`,
       fixHint: `Project must be ≥ ${cfg.minimum_project_age} days old.`,

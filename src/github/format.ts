@@ -25,8 +25,8 @@ export function formatPreflightBody(
   const warned = checks.filter((c) => c.ok && c.warn);
   const greeting = opts?.closeReason
     ? opts.author
-      ? `Hey @${opts.author}, thank you for your contribution! Unfortunately, this PR is being closed:`
-      : 'Unfortunately, this PR is being closed:'
+      ? `Hey @${opts.author}, thank you for your contribution!`
+      : 'Thank you for your contribution!'
     : opts?.author
       ? `Hey @${opts.author}, thank you for your contribution! Before I can review this PR, please fix:`
       : 'Fix the items below and push again.';
@@ -36,19 +36,21 @@ export function formatPreflightBody(
     greeting,
     '',
     ...(opts?.closeReason
-      ? [`- **Rejected:** ${opts.closeReason}`]
-      : failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`)),
-    ...(!opts?.closeReason && warned.length
-      ? [
+      ? [opts.closeReason]
+      : [
+          ...failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`),
+          ...(warned.length
+            ? [
+                '',
+                '_Optional (preferred):_',
+                ...warned.map(
+                  (w) => `- **${w.label}:** ${w.fixHint || w.detail}`
+                )
+              ]
+            : []),
           '',
-          '_Optional (preferred):_',
-          ...warned.map((w) => `- **${w.label}:** ${w.fixHint || w.detail}`)
-        ]
-      : []),
-    '',
-    opts?.closeReason
-      ? 'You are welcome to re-open or submit a new PR once the requirements above are met.'
-      : 'Once updated, push your changes and the review will re-run automatically!',
+          'Once updated, push your changes and the review will re-run automatically!'
+        ]),
     '',
     `<details><summary>❌ Pre-Flight Checks (${failed.length} issue${failed.length === 1 ? '' : 's'})</summary>`,
     '',
