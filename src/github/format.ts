@@ -82,6 +82,8 @@ export interface AuditReportInput {
   reviewComment?: string;
   safeToAutoMerge: boolean;
   shadowMode: boolean;
+  suggestedRow?: string | null;
+  suggestedStatusBadge?: string | null;
   vlmSummary?: string;
   vlmLine?: string;
 }
@@ -98,6 +100,9 @@ export function formatAuditBody(input: AuditReportInput): string {
     `| Site status | ${input.alive ? `✅ Alive (HTTP ${input.httpStatus})` : `❌ Unreachable (HTTP ${input.httpStatus})`} |`,
     input.vlmLine ? `| Visual / Pricing | ${input.vlmLine} |` : '',
     `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** |`,
+    input.suggestedStatusBadge
+      ? `| Suggested status | \`${input.suggestedStatusBadge}\` |`
+      : '',
     input.predictedSection
       ? `| Section match | Submitted: \`${entry?.section}\` · Suggested: \`${input.predictedSection}\` |`
       : '',
@@ -122,6 +127,15 @@ export function formatAuditBody(input: AuditReportInput): string {
     input.marker,
     ...formatOnBehalfOfNote(input.onBehalfOf, input.onBehalfOfUrl),
     ...(input.reviewComment ? [input.reviewComment.trim(), ''] : []),
+    ...(input.suggestedRow
+      ? [
+          `**Suggested status badge (${input.suggestedStatusBadge}):**`,
+          '```markdown',
+          input.suggestedRow,
+          '```',
+          ''
+        ]
+      : []),
     `<details><summary>🤖 Audit details — ${input.badge}</summary>\n\n${details}\n\n</details>`,
     `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`
   ].join('\n');

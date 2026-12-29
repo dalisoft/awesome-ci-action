@@ -1,4 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  applyStatusBadge,
+  extractStatusLegend,
+  normalizeSuggestedBadge
+} from '../src/checks/status.ts';
 import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
 
 describe('formatPreflightBody', () => {
@@ -79,5 +84,17 @@ describe('formatAuditBody', () => {
     expect(lines[2]).toBe('> This review was made on behalf of **Dav**.');
     expect(lines[3]).toBe('');
     expect(lines[4]).toBe('LGTM!');
+  });
+
+  test('extracts Status legend, rejects ✅, and applies suggested status badge', () => {
+    const md =
+      '# List\n## Status\n- ✅ – Verified\n- ⚠️ – Not trusted or broken link\n- 🛑 - End of life\n## Contents\n';
+    const legend = extractStatusLegend(md);
+    expect(legend).toContain('⚠️');
+    expect(normalizeSuggestedBadge('✅', legend)).toBeNull();
+    expect(normalizeSuggestedBadge('⚠️', legend)).toBe('⚠️');
+    expect(applyStatusBadge('| [Acme](https://acme.dev) | $5/m |', '⚠️')).toBe(
+      '| [Acme](https://acme.dev) ⚠️ | $5/m |'
+    );
   });
 });

@@ -26,7 +26,8 @@ export async function inspectEntryWithCache(
   entry: ParsedEntry,
   token: string,
   author?: string,
-  resolvedSinceLastReview?: string[]
+  resolvedSinceLastReview?: string[],
+  statusLegend?: string
 ): Promise<InspectedEntry> {
   const cached = sql ? await getCachedUrl(sql, entry.urlKey, 14) : null;
   if (cached) {
@@ -67,7 +68,7 @@ export async function inspectEntryWithCache(
     vlm = await visionAudit(
       cfg,
       repo,
-      { ...entry, author, resolvedSinceLastReview },
+      { ...entry, author, resolvedSinceLastReview, statusLegend },
       webRes
     );
   }

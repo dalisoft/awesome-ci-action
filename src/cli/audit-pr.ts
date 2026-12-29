@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs';
 import { diffChangedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { evaluateVlmChecks } from '../checks/entry.ts';
 import { buildLocalIndex } from '../checks/local-index.ts';
+import {
+  applyStatusBadge,
+  extractStatusLegend,
+  normalizeSuggestedBadge
+} from '../checks/status.ts';
 import { loadConfig } from '../config/load.ts';
 import { recordPrAudit } from '../db/audits.ts';
 import { connectDb } from '../db/client.ts';
@@ -35,6 +40,7 @@ async function main() {
   const sql = connectDb();
   const baseMd = readFileSync(arg('base-readme') || 'README.md', 'utf8');
   const headMd = readFileSync(arg('head-readme') || 'pr/README.md', 'utf8');
+  const statusLegend = extractStatusLegend(baseMd);
   const localIndex = buildLocalIndex(
     parseReadmeEntries(baseMd, cfg.ignored_sections)
   );
@@ -90,7 +96,8 @@ async function main() {
         entry,
         token,
         author,
-        resolvedItems
+        resolvedItems,
+        statusLegend
       );
       ({ alive, httpStatus, projectAgeDays, vlm } = web);
       if (!alive) hardBlockers.push(`URL unreachable (HTTP ${httpStatus}).`);
@@ -112,6 +119,16 @@ async function main() {
       ? `\`${vlm.pricing_model}\` · freeTier=${vlm.has_free_tier} · OSS=${vlm.is_open_source} · UI=\`${vlm.ui_quality}\``
       : undefined;
 
+    const rawBadge = !alive ? '⚠️' : vlm?.suggested_status_badge || null;
+    const suggestedStatusBadge = normalizeSuggestedBadge(
+      rawBadge,
+      statusLegend
+    );
+    const suggestedRow =
+      entry && suggestedStatusBadge
+        ? applyStatusBadge(entry.rawLine, suggestedStatusBadge)
+        : null;
+
     const body = formatAuditBody({
       alive,
       badge,
@@ -128,6 +145,7 @@ async function main() {
         reasons: [...hardBlockers, ...reasons],
         reviewer: { email: cfg.reviewer.email, name: cfg.reviewer.name },
         shadow_mode: shadowMode,
+        suggested_status_badge: suggestedStatusBadge,
         verdict
       },
       predictedSection,
@@ -135,6 +153,8 @@ async function main() {
       reviewComment: vlm?.review_comment,
       safeToAutoMerge,
       shadowMode,
+      suggestedRow,
+      suggestedStatusBadge,
       vlmLine,
       vlmSummary: vlm?.summary
     });
