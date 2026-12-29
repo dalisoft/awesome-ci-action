@@ -72,8 +72,10 @@ describe('config loader & verdict logic', () => {
       join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')
     );
     expect(hostingCfg.checks.embed_weight).toBe(0);
+    expect(hostingCfg.models.decision).toBe('');
     expect(hostingCfg.models.vision_reasoning_effort).toBe('high');
     expect(hostingCfg.checks.verify_pricing_table).toBe(true);
+    expect(blendFitScore(null, null, null, 0.88, 0)).toBe(0.88);
 
     const flags = evaluateVlmChecks(
       hostingCfg,

@@ -91,7 +91,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
   minimum_github_stars: 10,
   minimum_project_age: 45,
   models: {
-    decision: 'typesafeai-jev-1-16-0',
+    decision: '',
     decision_secondary: '',
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,

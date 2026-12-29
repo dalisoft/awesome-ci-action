@@ -68,12 +68,12 @@ export function loadConfig(configPath?: string): AuditConfig {
       ...DEFAULT_CONFIG.models,
       ...(file.models || {}),
       decision:
-        process.env.INPUT_DECISION_MODEL ||
-        file.models?.decision ||
+        process.env.INPUT_DECISION_MODEL ??
+        file.models?.decision ??
         DEFAULT_CONFIG.models.decision,
       decision_secondary:
-        process.env.INPUT_DECISION_SECONDARY_MODEL ||
-        file.models?.decision_secondary ||
+        process.env.INPUT_DECISION_SECONDARY_MODEL ??
+        file.models?.decision_secondary ??
         DEFAULT_CONFIG.models.decision_secondary,
       embed:
         process.env.INPUT_EMBED_MODEL ||

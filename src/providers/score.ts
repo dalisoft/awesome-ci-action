@@ -69,11 +69,14 @@ export async function scoreEntry(
     .join('\n');
 
   const useRemoteEmbed = Boolean(sql) && cfg.checks.embed_weight > 0;
+  const useDecision = Boolean(cfg.models.decision.trim());
   const [vecs, decisionScore, secondaryDecisionScore] = await Promise.all([
     useRemoteEmbed
       ? embedTexts([text], cfg.models.embed, 'document').catch(() => null)
       : Promise.resolve(null),
-    decisionFitScore(cfg, repo, text).catch(() => null),
+    useDecision
+      ? decisionFitScore(cfg, repo, text).catch(() => null)
+      : Promise.resolve(null),
     secondaryDecisionFitScore(cfg, repo, text).catch(() => null)
   ]);
 
