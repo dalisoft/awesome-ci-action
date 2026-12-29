@@ -15,11 +15,11 @@ Keep folders alphabetically sorted and modules small and single-responsibility:
 - **Target file size:** `< 50` LoC (best), `< 90` LoC (ideal), `< 150` LoC (max). Split files before they grow past ~150 LoC.
 - `sql/001_init.sql` — optional Neon Postgres schema (`pgvector` `halfvec(2048)` HNSW, `tsvector` GIN, `pg_trgm`, `url_cache`, `pr_audits`).
 - `src/checks/` — pure zero-token deterministic checks (`account.ts`, `diff.ts`, `entry.ts`, `local-index.ts`, `pr.ts`, `project.ts`, `table.ts`, `url.ts`).
-- `src/cli/` — thin CLI entrypoints (`preflight.ts`, `audit-pr.ts`, `sync-db.ts`, `calibrate.ts`, `migrate.ts`, `maintain.ts`, `env.ts`).
+- `src/cli/` — thin CLI entrypoints (`preflight.ts`, `audit-pr.ts`, `calibrate.ts`, `migrate.ts`, `maintain.ts`, `env.ts`).
 - `src/config/` — `AuditConfig` types/defaults, `Bun.YAML` + env loader, URL key normalization.
-- `src/db/` — optional `Bun.SQL` client, dedup, `pgvector` section matching, URL cache, PR audit logging.
+- `src/db/` — optional `Bun.SQL` client, dedup, URL cache, PR audit logging.
 - `src/github/` — GitHub REST helpers, PR reviews with prior-review state tracking, Markdown formatters.
-- `src/providers/` — provider-agnostic `LLM_BASE_URL` / `LLM_API_KEY` clients (`vision.ts` default `gpt-6-luna` `high`, `html-md.ts`, `firecrawl.ts`, `inspect-cached.ts`, `score.ts`, `embed.ts`, `decision.ts`, `llm.ts`).
+- `src/providers/` — provider-agnostic `LLM_BASE_URL` / `LLM_API_KEY` clients (`vision.ts` default `gpt-6-luna` `high`, `html-md.ts`, `firecrawl.ts`, `inspect-cached.ts`, `score.ts`, `verdict.ts`, `llm.ts`).
 - `tests/` — fast offline `bun test` unit tests (no network/DB required; must stay under ~50ms total).
 - `.github/workflows/awesome-audit.yml` — reusable `workflow_call` pipeline.
 - `.github/workflows/ci.yml` — self-CI for this repository.

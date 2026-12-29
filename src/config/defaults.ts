@@ -1,7 +1,6 @@
 export type CheckMode = 'check' | 'skip';
 
 export interface AuditChecksConfig {
-  embed_weight: number;
   require_english: boolean;
   require_public_pricing: boolean;
   require_self_serve: boolean;
@@ -42,10 +41,6 @@ export interface AuditConfig {
   minimum_github_stars: number;
   minimum_project_age: number;
   models: {
-    decision: string;
-    decision_secondary?: string;
-    embed: string;
-    embed_dim: number;
     vision: string;
     vision_reasoning_effort?: 'high' | 'low' | 'medium';
   };
@@ -71,7 +66,6 @@ export const DEFAULT_CONFIG: AuditConfig = {
     'reddit.com'
   ],
   checks: {
-    embed_weight: 0,
     require_english: true,
     require_public_pricing: false,
     require_self_serve: false,
@@ -95,10 +89,6 @@ export const DEFAULT_CONFIG: AuditConfig = {
   minimum_github_stars: 10,
   minimum_project_age: 45,
   models: {
-    decision: '',
-    decision_secondary: '',
-    embed: 'perplexity/pplx-embed-v2-context-9b',
-    embed_dim: 2048,
     vision: 'gpt-6-luna',
     vision_reasoning_effort: 'high'
   },

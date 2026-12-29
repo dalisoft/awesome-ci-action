@@ -120,7 +120,6 @@ models:
   vision_reasoning_effort: high
 
 checks:
-  embed_weight: 0
   require_english: true
   require_public_pricing: true
   require_self_serve: true
@@ -184,11 +183,11 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 Zero runtime npm dependencies — uses built-in **`bun:sqlite`**, **`Bun.SQL`**, and **`Bun.YAML`**:
 
 - `src/checks/` — account age, starred check, README bullet/table/autolink diff (`diff.ts`, `table.ts`), ephemeral SQLite FTS5 + model-free TF-IDF (`local-index.ts`), URL hygiene & redirect check, PR conventions, GitHub/RDAP project age, VLM check rules
-- `src/cli/` — `preflight.ts`, `audit-pr.ts`, `sync-db.ts`, `calibrate.ts`, `migrate.ts`, `maintain.ts`
+- `src/cli/` — `preflight.ts`, `audit-pr.ts`, `calibrate.ts`, `migrate.ts`, `maintain.ts`
 - `src/config/` — defaults, YAML + env loader, URL normalization
-- `src/db/` — optional Neon Postgres client, dedup, `pgvector` section matching, URL cache, PR audit telemetry
+- `src/db/` — optional Neon Postgres client, dedup, URL cache, PR audit telemetry
 - `src/github/` — GitHub REST helpers, PR reviews with prior-review state tracking, Markdown formatters
-- `src/providers/` — Firecrawl, zero-dep HTML→Markdown (`html-md.ts`), Vision VLM (`gpt-6-luna`), optional Embeddings & Decision API
+- `src/providers/` — Firecrawl, zero-dep HTML→Markdown (`html-md.ts`), Vision VLM (`gpt-6-luna`), verdict & scoring (`score.ts`, `verdict.ts`)
 
 ## Development
 

@@ -39,8 +39,6 @@ export function formatPreflightBody(
 export interface AuditReportInput {
   alive: boolean;
   badge: string;
-  decisionScore: number | null;
-  embedScore: number | null;
   entry?: { section: string; title: string; url: string };
   fitScore: number | null;
   hardBlockers: string[];
@@ -58,7 +56,7 @@ export interface AuditReportInput {
 }
 
 export function formatAuditBody(input: AuditReportInput): string {
-  const { entry, fitScore, embedScore, decisionScore } = input;
+  const { entry, fitScore } = input;
   const details = [
     entry
       ? `**Submission:** [${entry.title}](${entry.url}) → \`${entry.section || '(none)'}\``
@@ -68,7 +66,7 @@ export function formatAuditBody(input: AuditReportInput): string {
     '|---|---|',
     `| Site status | ${input.alive ? `✅ Alive (HTTP ${input.httpStatus})` : `❌ Unreachable (HTTP ${input.httpStatus})`} |`,
     input.vlmLine ? `| Visual / Pricing | ${input.vlmLine} |` : '',
-    `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** (embed=${embedScore?.toFixed(2) ?? '—'}, decision=${decisionScore?.toFixed(2) ?? '—'}) |`,
+    `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** |`,
     input.predictedSection
       ? `| Section match | Submitted: \`${entry?.section}\` · Suggested: \`${input.predictedSection}\` |`
       : '',

@@ -283,38 +283,3 @@ jobs:
         run: |
           gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM! Approved by Awesome Audit."
           gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash
-
-  sync-neon-db:
-    name: Sync README & Embeddings to Neon
-    needs: lint
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: dalisoft/awesome-ci-action
-          ref: ${{ inputs.audit_ref }}
-          path: _audit
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2.2.0
-      - name: Sync repo items & section centroids
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          CONFIG_PATH: ${{ inputs.config_path }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL not configured; skipping Neon sync."
-            exit 0
-          fi
-          bun run _audit/src/cli/sync-db.ts \
-            --readme=README.md \
-            --config="$CONFIG_PATH"

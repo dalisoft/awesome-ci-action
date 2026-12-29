@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
 import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
-import { blendFitScore, resolveVerdict } from '../src/providers/score.ts';
+import { resolveVerdict, scoreEntry } from '../src/providers/score.ts';
 
 describe('config loader & verdict logic', () => {
   test('loads YAML config with reviewer and pr objects', () => {
@@ -60,24 +60,39 @@ describe('config loader & verdict logic', () => {
     expect(sanitizeText('Hello\u0000\n\tWorld', 50)).toBe('Hello World');
   });
 
-  test('blends decision, VLM, and per-repo embed_weight cleanly', () => {
-    expect(blendFitScore(0.8, 0.9, null, null, 0.25)).toBe(0.875);
-    expect(blendFitScore(0.8, 0.9, null, 0.7, 0)).toBe(0.82);
-    expect(blendFitScore(0.8, 0.9, 0.7, null, 0.2)).toBe(0.816);
-    expect(blendFitScore(null, 0.9, 0.7, null, 0)).toBe(0.82);
-    expect(blendFitScore(null, null, 0.75, null, 0)).toBe(0.75);
-    expect(blendFitScore(null, null, null)).toBeNull();
+  test('scores directly from VLM fit_score without remote embed or decision', () => {
+    const out = scoreEntry(
+      {
+        description: 'Cloud VPS',
+        host: 'example.com',
+        rawLine: '',
+        section: 'VPS',
+        title: 'Example',
+        url: 'https://example.com',
+        urlKey: 'example.com'
+      },
+      {
+        alive: true,
+        fit_score: 0.91,
+        has_free_tier: false,
+        is_open_source: false,
+        is_real_product: true,
+        pricing_model: 'paid_only',
+        red_flags: [],
+        summary: 'Cloud VPS host',
+        ui_quality: 'high'
+      }
+    );
+    expect(out.fitScore).toBe(0.91);
   });
 
   test('enforces per-repo VLM checks (pricing, self-serve, English, API link)', () => {
     const hostingCfg = loadConfig(
       join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')
     );
-    expect(hostingCfg.checks.embed_weight).toBe(0);
-    expect(hostingCfg.models.decision).toBe('');
+    expect(hostingCfg.models.vision).toBe('gpt-6-luna');
     expect(hostingCfg.models.vision_reasoning_effort).toBe('high');
     expect(hostingCfg.checks.verify_pricing_table).toBe(true);
-    expect(blendFitScore(null, null, null, 0.88, 0)).toBe(0.88);
 
     const flags = evaluateVlmChecks(
       hostingCfg,
@@ -109,16 +124,6 @@ describe('config loader & verdict logic', () => {
     expect(flags).toHaveLength(5);
   });
 
-  test('loads optional decision_secondary model from env', () => {
-    process.env.INPUT_DECISION_SECONDARY_MODEL = 'nace-ai/drex-max-v2';
-    try {
-      const cfg = loadConfig();
-      expect(cfg.models.decision_secondary).toBe('nace-ai/drex-max-v2');
-    } finally {
-      delete process.env.INPUT_DECISION_SECONDARY_MODEL;
-    }
-  });
-
   test('formats PR review comments with on_behalf_of signature and preflight payload', () => {
     const pf = formatPreflightBody(
       '<!-- pf -->',
@@ -142,8 +147,6 @@ describe('config loader & verdict logic', () => {
     const body = formatAuditBody({
       alive: true,
       badge: '🟢 AUTO-MERGE',
-      decisionScore: null,
-      embedScore: null,
       fitScore: 0.95,
       hardBlockers: [],
       httpStatus: 200,

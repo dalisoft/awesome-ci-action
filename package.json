@@ -15,7 +15,6 @@
     "migrate": "bun run src/cli/migrate.ts",
     "preflight": "bun run src/cli/preflight.ts",
     "prepare": "lefthook install",
-    "sync": "bun run src/cli/sync-db.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

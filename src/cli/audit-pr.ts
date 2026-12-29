@@ -52,8 +52,6 @@ async function main() {
     let httpStatus = 0;
     let projectAgeDays: number | null = null;
     let vlm: VlmAuditResult | null = null;
-    let embedScore: number | null = null;
-    let decisionScore: number | null = null;
     let fitScore: number | null = null;
     let predictedSection = '';
 
@@ -93,16 +91,8 @@ async function main() {
       }
       reasons.push(...evaluateVlmChecks(cfg, entry, vlm));
 
-      const scored = await scoreEntry(
-        sql,
-        cfg,
-        repo,
-        entry,
-        web.mainMd,
-        vlm,
-        localIndex
-      );
-      ({ decisionScore, embedScore, fitScore, predictedSection } = scored);
+      const scored = scoreEntry(entry, vlm, localIndex);
+      ({ fitScore, predictedSection } = scored);
       if (scored.sectionNote) reasons.push(scored.sectionNote);
     }
 
@@ -117,8 +107,6 @@ async function main() {
     const body = formatAuditBody({
       alive,
       badge,
-      decisionScore,
-      embedScore,
       entry,
       fitScore,
       hardBlockers,
@@ -126,8 +114,6 @@ async function main() {
       marker: MARKER,
       onBehalfOf: cfg.reviewer.on_behalf_of,
       payload: {
-        decision_score: decisionScore,
-        embed_score: embedScore,
         fit_score: fitScore,
         predicted_section: predictedSection,
         reasons: [...hardBlockers, ...reasons],
@@ -166,8 +152,8 @@ async function main() {
         authorStarred: true,
         autoMerged: safeToAutoMerge,
         commitSha,
-        decisionScore,
-        embedScore,
+        decisionScore: null,
+        embedScore: null,
         fitScore,
         predictedSection,
         prNumber,
