@@ -114,14 +114,14 @@ runs:
         )
       shell: bash
       env:
+        APPROVE_TOKEN: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && (env.REVIEWER_TOKEN || env.GITHUB_TOKEN) || env.GITHUB_TOKEN }}
         GH_TOKEN: ${{ env.GITHUB_TOKEN }}
         GH_REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
-        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         IS_SKIPPED: ${{ steps.preflight.outputs.passed == 'skipped' && '1' || '0' }}
       run: |
         if [ "$IS_SKIPPED" = "1" ]; then
-          gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM!" || true
+          GH_TOKEN="$APPROVE_TOKEN" gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM!" || true
           gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --squash --delete-branch || \
             gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash --delete-branch || true
         else
