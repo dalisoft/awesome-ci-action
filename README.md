@@ -167,13 +167,10 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 | `REVIEWER_GPG_KEY`        | Optional               | Armored GPG private key for signed bot commits                                                                                         |
 | `REVIEWER_GPG_PASSPHRASE` | Optional               | Passphrase for `REVIEWER_GPG_KEY`                                                                                                      |
 
-## Optional Neon Postgres & Shadow Calibration
+## Shadow Mode & Auto-Merge
 
-Neon Postgres is **not required** — by default, dedup and section hints run locally in an ephemeral in-memory `bun:sqlite` database. If you want persistent `url_cache` and `pr_audits` calibration:
-
-1. **Migrate schema once:** `DATABASE_URL="postgres://..." bun run migrate`
-2. **Calibrate after 100 closed PRs:** `DATABASE_URL="postgres://..." GITHUB_TOKEN="..." bun run calibrate --repo=dalisoft/awesome-hosting`
-3. Once `AUTO_MERGE` precision is **>= 98%**, set repository variable `UNSAFE_ALLOW_AUTO_MERGE=1`.
+- **Shadow mode (default):** reviews are posted on every PR commit, nothing is auto-merged.
+- **Enable auto-merge:** once you are happy with review accuracy on live PRs, set repository variable `UNSAFE_ALLOW_AUTO_MERGE=1` (PRs only auto-merge when pre-flight is green, `fit_score >= auto_merge_min_score`, and zero review flags are raised).
 
 ## Security Model
 
