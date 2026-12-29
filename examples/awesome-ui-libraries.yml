@@ -1,5 +1,5 @@
 # .github/awesome-audit.yml for dalisoft/awesome-ui-libraries
-minimum_account_age: 45
+minimum_account_age: 60
 minimum_project_age: 45
 minimum_github_stars: 20
 require_starred: true
@@ -8,8 +8,9 @@ auto_merge_min_score: 0.87
 reject_max_score: 0.38
 
 reviewer:
-  name: Awesome Audit Bot
-  email: bot@dalisoft.dev
+  name: Davlatjon Shavkatov
+  email: opensource@dalisoft.uz
+  on_behalf_of: Dav
 
 models:
   vision: gpt-6-luna

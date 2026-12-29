@@ -15,7 +15,7 @@ on:
       minimum_account_age:
         description: "Minimum GitHub account age in days"
         type: number
-        default: 45
+        default: 60
       minimum_project_age:
         description: "Minimum project / domain age in days"
         type: number
@@ -36,8 +36,9 @@ on:
         description: "YAML object string: name, email, on_behalf_of, style"
         type: string
         default: |
-          name: Awesome Audit Bot
-          email: awesome-audit@users.noreply.github.com
+          name: Davlatjon Shavkatov
+          email: opensource@dalisoft.uz
+          on_behalf_of: Dav
       pr:
         description: "YAML object string for PR validation (presets, title, commits, branch)"
         type: string

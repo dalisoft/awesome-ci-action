@@ -13,9 +13,12 @@ describe('config loader & verdict logic', () => {
     const cfg = loadConfig(
       join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')
     );
-    expect(cfg.minimum_account_age).toBe(45);
+    expect(cfg.minimum_account_age).toBe(60);
     expect(cfg.minimum_project_age).toBe(45);
-    expect(cfg.reviewer.name).toBe('Awesome Audit Bot');
+    expect(cfg.require_starred).toBe(true);
+    expect(cfg.reviewer.name).toBe('Davlatjon Shavkatov');
+    expect(cfg.reviewer.email).toBe('opensource@dalisoft.uz');
+    expect(cfg.reviewer.on_behalf_of).toBe('Dav');
     expect(cfg.pr.title).toBe('check');
     expect(cfg.pr.commits).toBe('skip');
     expect(cfg.auto_merge).toBe(false);

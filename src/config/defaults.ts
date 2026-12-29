@@ -83,7 +83,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     'about'
   ],
   max_added_entries_for_automerge: 1,
-  minimum_account_age: 45,
+  minimum_account_age: 60,
   minimum_github_stars: 10,
   minimum_project_age: 45,
   models: {
@@ -99,8 +99,8 @@ export const DEFAULT_CONFIG: AuditConfig = {
   reject_max_score: 0.36,
   require_starred: true,
   reviewer: {
-    email: 'awesome-audit@users.noreply.github.com',
-    name: 'Awesome Audit Bot',
+    email: 'opensource@dalisoft.uz',
+    name: 'Davlatjon Shavkatov',
     on_behalf_of: 'Dav',
     style:
       'Write like a friendly, direct open-source maintainer: start with "Hey @<author>, thank you for your contribution!". If changes are needed, list 1-4 short concrete bullets (flat monthly $/m price, English page, correct category, direct link, self-serve) and end with "Once updated, ping me and I will be happy to review and merge!". If rejecting, briefly state why it does not fit and invite them to re-open if fixed. If everything looks good, write 1-2 warm sentences and kindly ask to star the project. No corporate fluff.'
