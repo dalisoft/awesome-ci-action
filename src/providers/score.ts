@@ -62,7 +62,7 @@ export async function scoreEntry(
 
   const [vecs, decisionScore, secondaryDecisionScore] = await Promise.all([
     sql
-      ? embedTexts([text], cfg.models.embed, 'query').catch(() => null)
+      ? embedTexts([text], cfg.models.embed, 'document').catch(() => null)
       : Promise.resolve(null),
     decisionFitScore(cfg, repo, text).catch(() => null),
     secondaryDecisionFitScore(cfg, repo, text).catch(() => null)

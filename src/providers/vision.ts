@@ -55,7 +55,7 @@ export async function visionAudit(
 
   const res = await fetch(endpoint, {
     body: JSON.stringify({
-      max_tokens: 512,
+      max_tokens: 1024,
       messages: [{ content, role: 'user' }],
       model: cfg.models.vision,
       response_format: { type: 'json_object' },
@@ -70,11 +70,15 @@ export async function visionAudit(
   });
   if (!res.ok) return null;
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{
+      message?: { content?: string | Array<string | { text?: string }> };
+    }>;
   };
-  const match = String(data.choices?.[0]?.message?.content || '').match(
-    /\{[\s\S]*\}/
-  );
+  const raw = data.choices?.[0]?.message?.content;
+  const text = Array.isArray(raw)
+    ? raw.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('\n')
+    : String(raw || '');
+  const match = text.match(/\{[\s\S]*\}/);
   if (!match) return null;
   try {
     return JSON.parse(match[0]) as VlmAuditResult;
