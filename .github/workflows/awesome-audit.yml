@@ -166,7 +166,7 @@ jobs:
             --config="$CONFIG_PATH"
 
   product-audit:
-    name: Product Audit (Neon DB + Firecrawl + Vision + Decision)
+    name: Product Audit (Web + Vision)
     needs: preflight
     if: >-
       !cancelled() &&
