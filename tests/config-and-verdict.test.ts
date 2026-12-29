@@ -142,7 +142,9 @@ describe('config loader & verdict logic', () => {
       { author: 'alice', onBehalfOf: 'Dav' }
     );
     expect(pf).toContain('Hey @alice');
-    expect(pf).toContain('This review was made on behalf of Dav.');
+    expect(pf).toContain(
+      '> [!NOTE]\n> This review was made on behalf of **Dav**.'
+    );
     expect(pf).toContain(
       '<!-- awesome-preflight:{"failed":["Signed Commits"]} -->'
     );
@@ -163,7 +165,9 @@ describe('config loader & verdict logic', () => {
       shadowMode: false
     });
     expect(body).toContain('Hey @alice, thank you for signing your commits!');
-    expect(body).toContain('This review was made on behalf of Dav.');
+    expect(body).toContain(
+      '> [!NOTE]\n> This review was made on behalf of **Dav**.'
+    );
   });
 
   test('skips authorized_access logins including dependabot short form', () => {
