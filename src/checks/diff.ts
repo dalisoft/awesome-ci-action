@@ -97,10 +97,26 @@ export function diffAddedEntries(
   headMd: string,
   ignoredSections: string[] = []
 ): ParsedEntry[] {
-  const baseKeys = new Set(
-    parseReadmeEntries(baseMd, ignoredSections).map((e) => e.urlKey)
-  );
-  return parseReadmeEntries(headMd, ignoredSections).filter(
-    (e) => !baseKeys.has(e.urlKey)
-  );
+  return diffChangedEntries(baseMd, headMd, ignoredSections).added;
+}
+
+export function diffChangedEntries(
+  baseMd: string,
+  headMd: string,
+  ignoredSections: string[] = []
+): { added: ParsedEntry[]; updated: ParsedEntry[] } {
+  const baseByKey = new Map<string, Set<string>>();
+  for (const e of parseReadmeEntries(baseMd, ignoredSections)) {
+    const set = baseByKey.get(e.urlKey) ?? new Set<string>();
+    set.add(e.rawLine);
+    baseByKey.set(e.urlKey, set);
+  }
+  const added: ParsedEntry[] = [];
+  const updated: ParsedEntry[] = [];
+  for (const e of parseReadmeEntries(headMd, ignoredSections)) {
+    const prevLines = baseByKey.get(e.urlKey);
+    if (!prevLines) added.push(e);
+    else if (!prevLines.has(e.rawLine)) updated.push(e);
+  }
+  return { added, updated };
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
-import { diffAddedEntries, parseReadmeEntries } from '../checks/diff.ts';
+import { diffChangedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { evaluateVlmChecks } from '../checks/entry.ts';
 import { buildLocalIndex } from '../checks/local-index.ts';
 import { loadConfig } from '../config/load.ts';
@@ -40,12 +40,18 @@ async function main() {
   );
 
   try {
-    const added = diffAddedEntries(baseMd, headMd, cfg.ignored_sections);
-    const entry = added[0];
+    const { added, updated } = diffChangedEntries(
+      baseMd,
+      headMd,
+      cfg.ignored_sections
+    );
+    const isUpdate = added.length === 0 && updated.length > 0;
+    const entry = added[0] ?? updated[0];
+    const totalChanged = added.length + updated.length;
     const hardBlockers: string[] = [];
     const reasons: string[] =
-      added.length > 1
-        ? [`${added.length} entries added — manual review.`]
+      totalChanged > 1
+        ? [`${totalChanged} entries changed — manual review.`]
         : [];
 
     let alive = false;
@@ -59,19 +65,21 @@ async function main() {
     const resolvedItems = [...prev.prevFailedChecks, ...prev.prevReasons];
 
     if (entry) {
-      if (sql) {
-        const dup = await checkDedup(sql, repo, entry.urlKey, entry.title);
-        if (dup) {
-          hardBlockers.push(
-            `Duplicate (\`${dup.status}\`): **${dup.title}** (${dup.sourceRef || dup.section}).`
-          );
-        }
-      } else {
-        const dup = localIndex.findNearDuplicate(entry);
-        if (dup) {
-          hardBlockers.push(
-            `Duplicate (\`local\`): **${dup.title}** (${dup.section}).`
-          );
+      if (!isUpdate) {
+        if (sql) {
+          const dup = await checkDedup(sql, repo, entry.urlKey, entry.title);
+          if (dup) {
+            hardBlockers.push(
+              `Duplicate (\`${dup.status}\`): **${dup.title}** (${dup.sourceRef || dup.section}).`
+            );
+          }
+        } else {
+          const dup = localIndex.findNearDuplicate(entry);
+          if (dup) {
+            hardBlockers.push(
+              `Duplicate (\`local\`): **${dup.title}** (${dup.section}).`
+            );
+          }
         }
       }
 
@@ -98,7 +106,7 @@ async function main() {
 
     const { badge, safeToAutoMerge, shadowMode, verdict } = resolveVerdict(
       cfg,
-      { addedCount: added.length, alive, fitScore, hardBlockers, reasons }
+      { addedCount: totalChanged, alive, fitScore, hardBlockers, reasons }
     );
     const vlmLine = vlm
       ? `\`${vlm.pricing_model}\` · freeTier=${vlm.has_free_tier} · OSS=${vlm.is_open_source} · UI=\`${vlm.ui_quality}\``

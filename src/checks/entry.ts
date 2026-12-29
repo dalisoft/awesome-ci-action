@@ -14,7 +14,8 @@ export async function runEntryChecks(
   entry: ParsedEntry,
   baseEntries: ParsedEntry[],
   cfg: AuditConfig,
-  token: string
+  token: string,
+  isUpdate = false
 ): Promise<CheckItem[]> {
   const checks: CheckItem[] = [checkUrlHygiene(entry, cfg.blocked_hosts)];
   const ghRepo = extractGitHubRepo(entry.url);
@@ -24,24 +25,26 @@ export async function runEntryChecks(
     resolveFinalUrl(entry.url)
   ]);
 
-  const localIndex = buildLocalIndex(baseEntries);
-  try {
-    const dup =
-      localIndex.findNearDuplicate(entry) ||
-      (resolved
-        ? baseEntries.find((e) => e.urlKey === resolved.urlKey) || null
-        : null);
-    checks.push({
-      detail: dup
-        ? `Matches \`${dup.title}\` in \`${dup.section}\``
-        : 'Unique (local SQLite FTS5 + TF-IDF)',
-      fixHint: 'Project (or its redirected domain) is already in README.md.',
-      id: 'readme_dedup',
-      label: 'No Duplicate in README',
-      ok: !dup
-    });
-  } finally {
-    localIndex.close();
+  if (!isUpdate) {
+    const localIndex = buildLocalIndex(baseEntries);
+    try {
+      const dup =
+        localIndex.findNearDuplicate(entry) ||
+        (resolved
+          ? baseEntries.find((e) => e.urlKey === resolved.urlKey) || null
+          : null);
+      checks.push({
+        detail: dup
+          ? `Matches \`${dup.title}\` in \`${dup.section}\``
+          : 'Unique (local SQLite FTS5 + TF-IDF)',
+        fixHint: 'Project (or its redirected domain) is already in README.md.',
+        id: 'readme_dedup',
+        label: 'No Duplicate in README',
+        ok: !dup
+      });
+    } finally {
+      localIndex.close();
+    }
   }
 
   if (resolved && resolved.host !== entry.host) {
@@ -67,7 +70,7 @@ export async function runEntryChecks(
   });
 
   const age = ghInfo ? ghInfo.ageDays : rdapDays;
-  if (age != null) {
+  if (!isUpdate && age != null) {
     const autoClose =
       cfg.auto_close_project_age > 0 && age <= cfg.auto_close_project_age;
     checks.push({

@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { diffAddedEntries, parseReadmeEntries } from '../src/checks/diff.ts';
+import {
+  diffAddedEntries,
+  diffChangedEntries,
+  parseReadmeEntries
+} from '../src/checks/diff.ts';
 import { extractGitHubRepo } from '../src/checks/project.ts';
 import { checkUrlHygiene } from '../src/checks/url.ts';
 import { normalizeUrlKey } from '../src/config/url-key.ts';
@@ -95,5 +99,16 @@ describe('url-key & diff parser', () => {
     expect(md).toContain('[Buy](/buy)');
     expect(md).not.toContain('Menu');
     expect(md).not.toContain('Copyright');
+  });
+
+  test('detects updates to existing table entries without marking as empty', () => {
+    const base =
+      '## Aggregators\n| Name | Type | Providers |\n|---|---|---|\n| [SpotVPS](https://spotvps.com) | VPS | 12 |\n';
+    const head =
+      '## Aggregators\n| Name | Type | Providers |\n|---|---|---|\n| [SpotVPS](https://spotvps.com) | VPS | 19 |\n';
+    const { added, updated } = diffChangedEntries(base, head, []);
+    expect(added).toHaveLength(0);
+    expect(updated).toHaveLength(1);
+    expect(updated[0].title).toBe('SpotVPS');
   });
 });

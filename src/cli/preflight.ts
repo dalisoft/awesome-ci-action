@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
 import { checkAccountAge, checkAuthorStarredRepo } from '../checks/account.ts';
-import { diffAddedEntries, parseReadmeEntries } from '../checks/diff.ts';
+import { diffChangedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { runEntryChecks } from '../checks/entry.ts';
 import {
   type CheckItem,
@@ -127,20 +127,35 @@ async function main() {
   const baseMd = readFileSync(arg('base-readme') || 'README.md', 'utf8');
   const headMd = readFileSync(arg('head-readme') || 'pr/README.md', 'utf8');
   const baseEntries = parseReadmeEntries(baseMd, cfg.ignored_sections);
-  const added = diffAddedEntries(baseMd, headMd, cfg.ignored_sections);
+  const { added, updated } = diffChangedEntries(
+    baseMd,
+    headMd,
+    cfg.ignored_sections
+  );
+  const target = added[0] ?? updated[0];
   checks.push({
     detail:
       added.length > 0
-        ? `Found ${added.length} new link(s)`
-        : 'No `- [Name](https://...) - Desc` entry found',
-    fixHint: 'Add `- [Project](https://example.com) - Concise description.`',
+        ? `Found ${added.length} new entry/entries`
+        : updated.length > 0
+          ? `Updated ${updated.length} existing entry/entries (\`${updated[0].title}\`)`
+          : 'No added or updated README entry found',
+    fixHint: 'Add or update a valid Markdown link/table row in `README.md`.',
     id: 'entry_parsed',
     label: 'Valid README Entry',
-    ok: added.length > 0
+    ok: Boolean(target)
   });
 
-  if (added.length > 0) {
-    checks.push(...(await runEntryChecks(added[0], baseEntries, cfg, token)));
+  if (target) {
+    checks.push(
+      ...(await runEntryChecks(
+        target,
+        baseEntries,
+        cfg,
+        token,
+        added.length === 0
+      ))
+    );
   }
 
   const passed = checks.every((c) => c.ok);
