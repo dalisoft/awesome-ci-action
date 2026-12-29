@@ -26,13 +26,12 @@ async function main() {
     throw new Error('Missing repo/pr/author/token');
   }
 
-  if (isSkippedAuthor(author)) {
+  const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
+  if (isSkippedAuthor(author, cfg.authorized_access)) {
     setOutput('verdict', 'SKIPPED');
     setOutput('safe_to_automerge', 'false');
     return;
   }
-
-  const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
   const sql = connectDb();
   const baseMd = readFileSync(arg('base-readme') || 'README.md', 'utf8');
   const headMd = readFileSync(arg('head-readme') || 'pr/README.md', 'utf8');

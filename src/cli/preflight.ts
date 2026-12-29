@@ -26,12 +26,11 @@ async function main() {
     throw new Error('Missing repo/pr/author/token');
   }
 
-  if (isSkippedAuthor(author)) {
+  const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
+  if (isSkippedAuthor(author, cfg.authorized_access)) {
     setOutput('passed', 'skipped');
     return;
   }
-
-  const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
   const lint = process.env.LINT_RESULT || 'success';
   const checks: CheckItem[] = [
     {

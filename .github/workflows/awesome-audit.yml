@@ -43,9 +43,13 @@ on:
         type: string
         default: ""
       maintainer_login:
-        description: "Maintainer GitHub username (skips external product audit)"
+        description: "Maintainer GitHub username (used for maintainer-lgtm)"
         type: string
         default: "dalisoft"
+      authorized_access:
+        description: "Comma-separated GitHub logins that skip external preflight/product-audit"
+        type: string
+        default: "dalisoft,dependabot[bot]"
       audit_ref:
         description: "Branch/tag of dalisoft/awesome-ci-action to run"
         type: string
@@ -105,7 +109,7 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request_target' &&
-      github.event.pull_request.user.login != inputs.maintainer_login &&
+      !contains(format(',{0},', inputs.authorized_access), format(',{0},', github.event.pull_request.user.login)) &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -153,6 +157,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           MAINTAINER_LOGIN: ${{ inputs.maintainer_login }}
+          INPUT_AUTHORIZED_ACCESS: ${{ inputs.authorized_access }}
           CONFIG_PATH: ${{ inputs.config_path }}
         run: |
           bun run _audit/src/cli/preflight.ts \
@@ -168,7 +173,7 @@ jobs:
       needs.preflight.result == 'success' &&
       needs.preflight.outputs.passed == 'true' &&
       github.event_name == 'pull_request_target' &&
-      github.event.pull_request.user.login != inputs.maintainer_login &&
+      !contains(format(',{0},', inputs.authorized_access), format(',{0},', github.event.pull_request.user.login)) &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -224,6 +229,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           MAINTAINER_LOGIN: ${{ inputs.maintainer_login }}
+          INPUT_AUTHORIZED_ACCESS: ${{ inputs.authorized_access }}
           CONFIG_PATH: ${{ inputs.config_path }}
         run: |
           bun run _audit/src/cli/audit-pr.ts \

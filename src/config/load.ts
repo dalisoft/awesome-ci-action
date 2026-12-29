@@ -32,6 +32,15 @@ const envBool = (k: string): boolean | undefined => {
       : undefined;
 };
 
+const envList = (k: string): string[] | undefined => {
+  const raw = process.env[k]?.trim();
+  if (!raw) return undefined;
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
+
 export function loadConfig(configPath?: string): AuditConfig {
   const file =
     configPath && existsSync(configPath)
@@ -43,6 +52,10 @@ export function loadConfig(configPath?: string): AuditConfig {
   return {
     ...DEFAULT_CONFIG,
     ...file,
+    authorized_access:
+      envList('INPUT_AUTHORIZED_ACCESS') ??
+      file.authorized_access ??
+      DEFAULT_CONFIG.authorized_access,
     auto_merge: process.env.UNSAFE_ALLOW_AUTO_MERGE === '1',
     auto_merge_min_score:
       envNum('INPUT_AUTO_MERGE_MIN_SCORE') ??

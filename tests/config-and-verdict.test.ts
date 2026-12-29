@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { evaluateVlmChecks } from '../src/checks/entry.ts';
+import { isSkippedAuthor } from '../src/cli/env.ts';
 import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
 import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
@@ -157,5 +158,15 @@ describe('config loader & verdict logic', () => {
     });
     expect(body).toContain('Hey @alice, thank you for signing your commits!');
     expect(body).toContain('This review was made on behalf of Dav.');
+  });
+
+  test('skips authorized_access logins including dependabot short form', () => {
+    expect(isSkippedAuthor('dalisoft', ['dalisoft', 'dependabot'])).toBe(true);
+    expect(isSkippedAuthor('dependabot[bot]', ['dalisoft', 'dependabot'])).toBe(
+      true
+    );
+    expect(isSkippedAuthor('external-user', ['dalisoft', 'dependabot'])).toBe(
+      false
+    );
   });
 });
