@@ -4,7 +4,8 @@ minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
 signed_commits: true
-auto_merge_min_score: 0.88
+auto_merge_min_score: 0.81
+reject_max_score: 0.34
 
 reviewer:
   name: Awesome Audit Bot
@@ -22,3 +23,5 @@ criteria:
     coding SaaS, coding LLM proxy/router/official subscription, or AI coding dev tool
   exclude: >
     Raw model weights, generic non-coding chatbot, UI component kit, CMS, VPS host, or dead site
+  extra_rules:
+    - 'Providers > Subscriptions accepts official first-party subscriptions and legitimate official-partnership token passes/plans (e.g., Vercel Token Pass, RouterPlus DeepSeek Pass, Kilo Pass, Cline Pass); unofficial/shadow reseller proxies go to Providers > Proxy services.'

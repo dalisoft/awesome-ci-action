@@ -4,7 +4,8 @@ minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
 signed_commits: true
-auto_merge_min_score: 0.88
+auto_merge_min_score: 0.82
+reject_max_score: 0.36
 
 pr:
   presets: conventional-commits
@@ -25,7 +26,7 @@ models:
 criteria:
   include: >
     Cloud hosting provider, VPS/VDS, BaaS, container/PaaS platform, serverless/static host,
-    managed database, GPU cloud, or multi-model LLM inference/gateway/router/proxy API
+    managed database, GPU cloud, cloud AI sandboxes, or multi-model LLM inference/gateway/router/proxy/subscription API
   exclude: >
     Coding library, UI component kit, CMS, blog post, raw model weights,
     managed AI-agent wrapper, dead site, or non-hosting tool

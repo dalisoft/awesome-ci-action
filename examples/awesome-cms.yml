@@ -4,7 +4,8 @@ minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
 signed_commits: true
-auto_merge_min_score: 0.88
+auto_merge_min_score: 0.86
+reject_max_score: 0.36
 
 reviewer:
   name: Awesome Audit Bot

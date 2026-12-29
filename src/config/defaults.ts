@@ -46,7 +46,7 @@ export interface AuditConfig {
 export const DEFAULT_CONFIG: AuditConfig = {
   allowed_files: ['README.md'],
   auto_merge: false,
-  auto_merge_min_score: 0.88,
+  auto_merge_min_score: 0.84,
   blocked_hosts: [
     'x.com',
     'twitter.com',
@@ -86,7 +86,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     presets: 'conventional-commits',
     title: 'skip'
   },
-  reject_max_score: 0.38,
+  reject_max_score: 0.36,
   require_starred: true,
   reviewer: {
     email: 'awesome-audit@users.noreply.github.com',
