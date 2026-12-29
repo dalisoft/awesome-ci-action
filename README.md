@@ -163,8 +163,6 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 | `REVIEWER_TOKEN`          | Required (own account) | Fine-grained PAT (`Pull requests: R/W`, `Issues: R/W`, `Contents: R`); falls back to `GITHUB_TOKEN` (`github-actions[bot]`) if omitted |
 | `FIRECRAWL_API_KEY`       | Optional               | Enables JS rendering + screenshots (falls back to clean HTML→Markdown if omitted)                                                      |
 | `DATABASE_URL`            | Optional               | Not needed by default; optional Neon Postgres URL for `url_cache` / `calibrate`                                                        |
-| `REVIEWER_GPG_KEY`        | Optional               | Armored GPG private key for signed bot commits                                                                                         |
-| `REVIEWER_GPG_PASSPHRASE` | Optional               | Passphrase for `REVIEWER_GPG_KEY`                                                                                                      |
 
 ## Shadow Mode & Auto-Merge
 

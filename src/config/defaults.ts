@@ -16,8 +16,6 @@ export interface PrValidationConfig {
 
 export interface ReviewerConfig {
   email: string;
-  gpg_key?: string;
-  gpg_passphrase?: string;
   name: string;
   on_behalf_of?: string;
   style?: string;

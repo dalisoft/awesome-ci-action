@@ -105,13 +105,7 @@ export function loadConfig(configPath?: string): AuditConfig {
     reviewer: {
       ...DEFAULT_CONFIG.reviewer,
       ...(file.reviewer || {}),
-      ...(rev || {}),
-      gpg_key:
-        process.env.REVIEWER_GPG_KEY || rev?.gpg_key || file.reviewer?.gpg_key,
-      gpg_passphrase:
-        process.env.REVIEWER_GPG_PASSPHRASE ||
-        rev?.gpg_passphrase ||
-        file.reviewer?.gpg_passphrase
+      ...(rev || {})
     },
     signed_commits:
       envBool('INPUT_SIGNED_COMMITS') ??
