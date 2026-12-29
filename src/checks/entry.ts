@@ -106,13 +106,28 @@ export function evaluateVlmChecks(
   if (cfg.checks.require_english && vlm?.is_english === false) {
     flags.push('Website does not appear to have an English version.');
   }
-  if (cfg.checks.require_public_pricing && vlm?.has_public_pricing === false) {
+  const isDirectorySection = /^(aggregators|resources|tools)$/i.test(
+    entry.section.split('>').pop()?.trim() || ''
+  );
+  if (
+    !isDirectorySection &&
+    cfg.checks.require_public_pricing &&
+    vlm?.has_public_pricing === false
+  ) {
     flags.push('No public pricing page found.');
   }
-  if (cfg.checks.require_self_serve && vlm?.is_self_serve === false) {
+  if (
+    !isDirectorySection &&
+    cfg.checks.require_self_serve &&
+    vlm?.is_self_serve === false
+  ) {
     flags.push('Product requires sales contact/quota (not self-serve).');
   }
-  if (cfg.checks.verify_pricing_table && vlm?.price_matches_table === false) {
+  if (
+    !isDirectorySection &&
+    cfg.checks.verify_pricing_table &&
+    vlm?.price_matches_table === false
+  ) {
     flags.push(
       'Claimed table price/tier does not match the live pricing page.'
     );

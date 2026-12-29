@@ -79,7 +79,7 @@ export function parseReadmeEntries(
         host,
         rawLine: line.trim(),
         section,
-        title: host,
+        title: urlKey,
         url: cleanUrl,
         urlKey
       });

@@ -34,10 +34,11 @@ checks:
 criteria:
   include: >
     Cloud hosting provider, VPS/VDS, BaaS, container/PaaS platform, serverless/static host,
-    managed database, GPU cloud, cloud AI sandboxes, or multi-model LLM inference/gateway/router/proxy/subscription API
+    managed database, GPU cloud, cloud AI sandboxes, multi-model LLM inference/gateway/router/proxy/subscription API,
+    or legitimate hosting price aggregator / comparison directory / curated hosting resource
   exclude: >
-    Coding library, UI component kit, CMS, blog post, raw model weights,
+    Coding library, UI component kit, CMS, single blog post or thin SEO listicle, raw model weights,
     managed AI-agent wrapper, game server host, dead site, or non-hosting tool
   extra_rules:
-    - 'Prices must be flat monthly (no yearly discount) rounded to $/m, sorted by price ascending then alphabetically.'
-    - 'Pricing links must point to a public web page (not an API endpoint) with self-serve signup.'
+    - 'For hosting providers (VPS, BaaS, GPU, Containers, Static, Tokens): prices must be flat monthly (no yearly discount) rounded to $/m, with a public web pricing page (not an API endpoint) and self-serve signup.'
+    - 'For Aggregators and Resources sections: free hosting comparison directories, price trackers, and substantial curated resources are valid without their own paid hosting plans.'
