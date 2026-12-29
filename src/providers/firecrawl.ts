@@ -1,3 +1,5 @@
+import { htmlToMarkdown } from './html-md.ts';
+
 export interface FirecrawlResult {
   alive: boolean;
   finalUrl: string;
@@ -59,13 +61,7 @@ async function fetchPlainText(url: string): Promise<{
       redirect: 'follow',
       signal: AbortSignal.timeout(12000)
     });
-    const text = (await res.text())
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 6000);
+    const text = htmlToMarkdown(await res.text(), 6000);
     return {
       alive: res.status >= 200 && res.status < 400 && text.length > 80,
       finalUrl: res.url || url,

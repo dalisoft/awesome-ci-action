@@ -3,6 +3,7 @@ import { diffAddedEntries, parseReadmeEntries } from '../src/checks/diff.ts';
 import { extractGitHubRepo } from '../src/checks/project.ts';
 import { checkUrlHygiene } from '../src/checks/url.ts';
 import { normalizeUrlKey } from '../src/config/url-key.ts';
+import { htmlToMarkdown } from '../src/providers/html-md.ts';
 
 describe('url-key & diff parser', () => {
   test('normalizes URLs consistently', () => {
@@ -83,5 +84,16 @@ describe('url-key & diff parser', () => {
     expect(entries[1].title).toBe('moduix');
     expect(entries[1].url).toBe('https://moduix.dev');
     expect(entries[2].url).toBe('https://toolbout.com/compare');
+  });
+
+  test('converts HTML to clean Markdown and strips nav/footer/scripts', () => {
+    const html =
+      '<nav>Menu</nav><main><h1>Pricing</h1><table><tr><th>Plan</th><th>Price</th></tr><tr><td>VPS</td><td>$5/m</td></tr></table><a href="/buy">Buy</a></main><footer>Copyright</footer>';
+    const md = htmlToMarkdown(html);
+    expect(md).toContain('# Pricing');
+    expect(md).toContain('| VPS | $5/m |');
+    expect(md).toContain('[Buy](/buy)');
+    expect(md).not.toContain('Menu');
+    expect(md).not.toContain('Copyright');
   });
 });
