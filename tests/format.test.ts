@@ -14,12 +14,18 @@ describe('formatPreflightBody', () => {
           ok: false
         }
       ],
-      { author: 'alice', onBehalfOf: 'Dav' }
+      {
+        author: 'alice',
+        onBehalfOf: 'Dav',
+        onBehalfOfUrl: 'https://github.com/dalisoft'
+      }
     );
     const lines = body.split('\n');
     expect(lines[0]).toBe('<!-- awesome-audit-preflight -->');
     expect(lines[1]).toBe('> [!NOTE]');
-    expect(lines[2]).toBe('> This review was made on behalf of **Dav**.');
+    expect(lines[2]).toBe(
+      '> This review was made on behalf of [**Dav**](https://github.com/dalisoft).'
+    );
     expect(lines[3]).toBe('');
     expect(lines[4]).toContain('Hey @alice');
   });

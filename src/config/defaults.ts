@@ -20,6 +20,7 @@ export interface ReviewerConfig {
   name: string;
   on_behalf_of?: string;
   style?: string;
+  url?: string;
 }
 
 export interface AuditConfig {
@@ -106,7 +107,8 @@ export const DEFAULT_CONFIG: AuditConfig = {
     name: 'Davlatjon Shavkatov',
     on_behalf_of: 'Dav',
     style:
-      'Write like a friendly, direct open-source maintainer: start with "Hey @<author>, thank you for your contribution!". If changes are needed, list 1-4 short concrete bullets (flat monthly $/m price, English page, correct category, direct link, self-serve) and end with "Once updated, ping me and I will be happy to review and merge!". If rejecting, briefly state why it does not fit and invite them to re-open if fixed. If everything looks good, write 1-2 warm sentences and kindly ask to star the project. No corporate fluff.'
+      'Write like a friendly, direct open-source maintainer: start with "Hey @<author>, thank you for your contribution!". If changes are needed, list 1-4 short concrete bullets (flat monthly $/m price, English page, correct category, direct link, self-serve) and end with "Once updated, ping me and I will be happy to review and merge!". If rejecting, briefly state why it does not fit and invite them to re-open if fixed. If everything looks good, write 1-2 warm sentences and kindly ask to star the project. No corporate fluff.',
+    url: 'https://github.com/dalisoft'
   },
   signed_commits: true
 };

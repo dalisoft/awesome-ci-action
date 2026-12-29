@@ -1,19 +1,20 @@
 import type { CheckItem } from '../checks/pr.ts';
 
-function formatOnBehalfOfNote(onBehalfOf?: string): string[] {
-  return onBehalfOf
-    ? [
-        '> [!NOTE]',
-        `> This review was made on behalf of **${onBehalfOf}**.`,
-        ''
-      ]
-    : [];
+function formatOnBehalfOfNote(
+  onBehalfOf?: string,
+  onBehalfOfUrl?: string
+): string[] {
+  if (!onBehalfOf) return [];
+  const label = onBehalfOfUrl
+    ? `[**${onBehalfOf}**](${onBehalfOfUrl})`
+    : `**${onBehalfOf}**`;
+  return ['> [!NOTE]', `> This review was made on behalf of ${label}.`, ''];
 }
 
 export function formatPreflightBody(
   marker: string,
   checks: CheckItem[],
-  opts?: { author?: string; onBehalfOf?: string }
+  opts?: { author?: string; onBehalfOf?: string; onBehalfOfUrl?: string }
 ): string {
   const failed = checks.filter((c) => !c.ok);
   const warned = checks.filter((c) => c.ok && c.warn);
@@ -22,7 +23,7 @@ export function formatPreflightBody(
     : 'Fix the items below and push again.';
   return [
     marker,
-    ...formatOnBehalfOfNote(opts?.onBehalfOf),
+    ...formatOnBehalfOfNote(opts?.onBehalfOf, opts?.onBehalfOfUrl),
     greeting,
     '',
     ...failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`),
@@ -59,6 +60,7 @@ export interface AuditReportInput {
   httpStatus: number;
   marker: string;
   onBehalfOf?: string;
+  onBehalfOfUrl?: string;
   payload: Record<string, unknown>;
   predictedSection: string;
   reasons: string[];
@@ -103,7 +105,7 @@ export function formatAuditBody(input: AuditReportInput): string {
 
   return [
     input.marker,
-    ...formatOnBehalfOfNote(input.onBehalfOf),
+    ...formatOnBehalfOfNote(input.onBehalfOf, input.onBehalfOfUrl),
     ...(input.reviewComment ? [input.reviewComment.trim(), ''] : []),
     `<details><summary>🤖 Audit details — ${input.badge}</summary>\n\n${details}\n\n</details>`,
     `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`

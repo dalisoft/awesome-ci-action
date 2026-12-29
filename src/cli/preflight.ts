@@ -148,7 +148,8 @@ async function main() {
   if (!passed) {
     const body = formatPreflightBody(MARKER, checks, {
       author,
-      onBehalfOf: cfg.reviewer.on_behalf_of
+      onBehalfOf: cfg.reviewer.on_behalf_of,
+      onBehalfOfUrl: cfg.reviewer.url
     });
     await postRequestChanges(repo, prNumber, commitSha, MARKER, body, token);
     process.exit(1);

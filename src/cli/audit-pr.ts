@@ -113,6 +113,7 @@ async function main() {
       httpStatus,
       marker: MARKER,
       onBehalfOf: cfg.reviewer.on_behalf_of,
+      onBehalfOfUrl: cfg.reviewer.url,
       payload: {
         fit_score: fitScore,
         predicted_section: predictedSection,
