@@ -6,14 +6,14 @@
 [![TypeScript: 7](https://img.shields.io/badge/TypeScript-7.1+-3178c6.svg)](https://www.typescriptlang.org)
 [![Zero Dependencies](https://img.shields.io/badge/Runtime%20Deps-0-22c55e.svg)](#architecture)
 
-Reusable GitHub Actions CI for `awesome-*` lists with a **zero-token deterministic pre-flight gate**, **Neon Postgres (`pgvector` + FTS + `pg_trgm`)**, **Firecrawl** (`main` + `/pricing`), **Vision**, and **Decision** scoring — built on **zero-dependency Bun (`Bun.SQL` + `Bun.YAML`)**.
+Reusable GitHub Actions CI for `awesome-*` lists with a **zero-token deterministic pre-flight gate** (ephemeral in-memory `bun:sqlite` FTS5 + model-free TF-IDF dedup, domain redirect & age checks), **live page + `/pricing` HTML→Markdown / Firecrawl audit**, and **single-model `gpt-6-luna` (`high`) review** — built on **zero-dependency Bun (`bun:sqlite`, `Bun.SQL`, `Bun.YAML`)**.
 
 ## Pipeline
 
 ```text
-PR opened / updated
+PR opened / synchronized
   │
-  ├── Maintainer / dependabot[bot] ──▶ Lint ──▶ LGTM / Dependabot Auto-merge (skips audit)
+  ├── authorized_access (dalisoft, dependabot[bot]) ──▶ Lint ──▶ LGTM / Dependabot Auto-merge
   │
   └── External contributor
         │
@@ -21,47 +21,51 @@ PR opened / updated
   [1] PR Lint (rumdl)
         │
         ▼
-  [2] Zero-Token Pre-Flight Gate (no DB, no Firecrawl, no LLM)
+  [2] Zero-Token Pre-Flight Gate (0 tokens, no DB, no Firecrawl, no LLM)
       • Signed commits · Allowed files (README.md only)
       • PR title / commits / branch (optional conventional-commits preset)
       • Account age >= 45d · Starred repo check
-      • URL rules (HTTPS, no UTM/ref, no shorteners/blocked hosts)
-      • Local README dedup · Section & description bounds
-      • Project/domain age >= 45d (GitHub API / free RDAP) · Active repo & min stars
+      • URL hygiene (HTTPS, no UTM/ref, no shorteners/blocked hosts)
+      • Canonical domain redirect check (HEAD follow)
+      • Ephemeral in-memory SQLite FTS5 + model-free TF-IDF dedup (exact, redirect & near-dup)
+      • Parses bullets, bare autolinks (- <https://...>), and multi-column Markdown tables
+      • Project/domain age >= 45d (GitHub API / RDAP) · Active repo & min stars
         │
-        ├── Any failure ──▶ REQUEST_CHANGES with exact fix hints (0 tokens spent)
+        ├── Any failure ──▶ PR Review (REQUEST_CHANGES) with exact fix hints (0 tokens spent)
         │
         ▼ All green
-  [3] Product Audit (Neon Postgres + Firecrawl + Vision + Decision)
-      • Neon exact + pg_trgm fuzzy dedup (README, rejected PRs, removed git history)
-      • Firecrawl main + /pricing (markdown + screenshots, 14d cache in Neon url_cache)
-      • Vision audit (strict anti-prompt-injection framing)
-      • Hybrid fitScore: 50% pgvector Embed (pplx-embed-v2-9b) + 50% Decision (jev-1.16)
-      • Updatable PR comment + Neon pr_audits telemetry
+  [3] Product Audit (Firecrawl or HTML→Markdown + gpt-6-luna high)
+      • Scrapes homepage + PR table pricing link (or /pricing), or raw GitHub README via API
+      • Converts fallback HTML to clean Markdown (strips nav/footer/scripts, keeps pricing tables)
+      • Per-repo checks: English page, public pricing, self-serve signup, table price match
+      • Reads prior review state on new commits to acknowledge fixes & update the verdict
+      • Posts a real GitHub PR Review (APPROVE / REQUEST_CHANGES / COMMENT) in maintainer style
+        with optional "This review was made on behalf of Dav." signature
         │
-        ├── Shadow mode (default) ──▶ Comment only (100-PR calibration)
+        ├── Shadow mode (default) ──▶ Review only (no auto-merge)
         └── UNSAFE_ALLOW_AUTO_MERGE == '1' & verdict == AUTO_MERGE ──▶ Approve & Squash Merge
 ```
 
 ## Quick Start
 
-### 1. Add `.github/workflows/ci.yml` to your awesome repo
+### 1. Add `.github/workflows/awesome-audit.yml` to your awesome repo
 
 ```yaml
-name: CI
+name: Awesome Audit
 
 on:
-  push:
-    branches: [master]
   pull_request_target:
     branches: [master]
     types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: awesome-audit-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -69,6 +73,7 @@ jobs:
     uses: dalisoft/awesome-ci-action/.github/workflows/awesome-audit.yml@main
     with:
       config_path: .github/awesome-audit.yml
+      authorized_access: "dalisoft,dependabot[bot]"
       minimum_account_age: 45
       minimum_project_age: 45
       require_starred: true
@@ -77,6 +82,7 @@ jobs:
       reviewer: |
         name: Awesome Audit Bot
         email: bot@dalisoft.dev
+        on_behalf_of: Dav
     secrets:
       DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
       LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
@@ -90,12 +96,16 @@ jobs:
 ### 2. Add `.github/awesome-audit.yml` to your awesome repo
 
 ```yaml
+authorized_access:
+  - dalisoft
+  - dependabot[bot]
 minimum_account_age: 45
 minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
 signed_commits: true
-auto_merge_min_score: 0.88
+auto_merge_min_score: 0.82
+reject_max_score: 0.36
 
 pr:
   presets: conventional-commits
@@ -106,18 +116,26 @@ pr:
 reviewer:
   name: Awesome Audit Bot
   email: bot@dalisoft.dev
+  on_behalf_of: Dav
 
 models:
-  embed: perplexity/pplx-embed-v2-context-9b
-  embed_dim: 2048
-  vision: gemini-3-8-flash
-  decision: typesafeai-jev-1-16-0
+  vision: gpt-6-luna
+  vision_reasoning_effort: high
+
+checks:
+  embed_weight: 0
+  require_english: true
+  require_public_pricing: true
+  require_self_serve: true
+  verify_pricing_table: true
 
 criteria:
   include: >
     Active, legitimate product or open-source project that belongs in this list
   exclude: >
     Dead site, parked domain, low-effort wrapper, spam, duplicate, or off-topic
+  extra_rules:
+    - 'Add repo-specific pricing, category boundary, and formatting rules here.'
 ```
 
 Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, and `awesome-ui-libraries` are in [`examples/`](examples/).
@@ -126,54 +144,39 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 
 ### Inputs (`with:`)
 
-| Input                 | Type      | Default                     | Description                                                    |
-|-----------------------|-----------|-----------------------------|----------------------------------------------------------------|
-| `config_path`         | `string`  | `.github/awesome-audit.yml` | Path to per-repo YAML config                                   |
-| `minimum_account_age` | `number`  | `45`                        | Minimum submitter GitHub account age (days)                    |
-| `minimum_project_age` | `number`  | `45`                        | Minimum GitHub repo or RDAP domain age (days)                  |
-| `require_starred`     | `boolean` | `true`                      | Verify PR author starred the repository                        |
-| `signed_commits`      | `boolean` | `true`                      | Require verified GPG/SSH commit signatures                     |
-| `auto_merge`          | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`              |
-| `reviewer`            | `string`  | YAML object                 | `name` and `email` YAML object                                 |
-| `pr`                  | `string`  | `""`                        | Optional YAML object (`presets`, `title`, `commits`, `branch`) |
-| `maintainer_login`    | `string`  | `dalisoft`                  | Maintainer username (skips external audit)                     |
-| `audit_ref`           | `string`  | `main`                      | Branch or tag of `dalisoft/awesome-ci-action`                  |
+| Input                 | Type      | Default                     | Description                                                        |
+|-----------------------|-----------|-----------------------------|--------------------------------------------------------------------|
+| `config_path`         | `string`  | `.github/awesome-audit.yml` | Path to per-repo YAML config                                       |
+| `authorized_access`   | `string`  | `dalisoft,dependabot[bot]`  | Comma-separated logins that skip external pre-flight/product audit |
+| `minimum_account_age` | `number`  | `45`                        | Minimum submitter GitHub account age (days)                        |
+| `minimum_project_age` | `number`  | `45`                        | Minimum GitHub repo or RDAP domain age (days)                      |
+| `require_starred`     | `boolean` | `true`                      | Verify PR author starred the repository                            |
+| `signed_commits`      | `boolean` | `true`                      | Require verified GPG/SSH commit signatures                         |
+| `auto_merge`          | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`                  |
+| `reviewer`            | `string`  | YAML object                 | `name`, `email`, `on_behalf_of`, and optional `style`              |
+| `pr`                  | `string`  | `""`                        | Optional YAML object (`presets`, `title`, `commits`, `branch`)     |
+| `maintainer_login`    | `string`  | `dalisoft`                  | Maintainer username for `maintainer-lgtm`                          |
+| `audit_ref`           | `string`  | `main`                      | Branch or tag of `dalisoft/awesome-ci-action`                      |
 
 ### Secrets (`secrets:`)
 
-| Secret                    | Required | Description                                                            |
-|---------------------------|----------|------------------------------------------------------------------------|
-| `DATABASE_URL`            | Optional | Neon Postgres URL (`pgvector` + `pg_trgm` + `url_cache` + `pr_audits`) |
-| `LLM_BASE_URL`            | Optional | Neon AI Gateway or any OpenAI-compatible gateway URL                   |
-| `LLM_API_KEY`             | Optional | API key for `LLM_BASE_URL`                                             |
-| `FIRECRAWL_API_KEY`       | Optional | Firecrawl API key (falls back to plain `fetch()` if omitted)           |
-| `REVIEWER_GPG_KEY`        | Optional | Armored GPG private key for signed bot commits                         |
-| `REVIEWER_GPG_PASSPHRASE` | Optional | Passphrase for `REVIEWER_GPG_KEY`                                      |
-| `REVIEWER_TOKEN`          | Optional | Custom PAT/App token (defaults to `GITHUB_TOKEN`)                      |
+| Secret                    | Required    | Description                                                                        |
+|---------------------------|-------------|------------------------------------------------------------------------------------|
+| `LLM_BASE_URL`            | Recommended | Neon AI Gateway or any OpenAI-compatible gateway URL                               |
+| `LLM_API_KEY`             | Recommended | API key for `LLM_BASE_URL`                                                         |
+| `REVIEWER_TOKEN`          | Optional    | Fine-grained PAT (`Pull requests: R/W`, `Issues: R/W`, `Contents: R`) for reviews  |
+| `FIRECRAWL_API_KEY`       | Optional    | Enables JS rendering + screenshots (falls back to clean HTML→Markdown if omitted)  |
+| `DATABASE_URL`            | Optional    | Optional Neon Postgres URL for `url_cache`, `pr_audits` telemetry, and `calibrate` |
+| `REVIEWER_GPG_KEY`        | Optional    | Armored GPG private key for signed bot commits                                     |
+| `REVIEWER_GPG_PASSPHRASE` | Optional    | Passphrase for `REVIEWER_GPG_KEY`                                                  |
 
-## Neon Postgres & 100-PR Shadow Calibration
+## Optional Neon Postgres & Shadow Calibration
 
-1. **Migrate schema once** (`awesome_items`, `section_centroids`, `url_cache`, `pr_audits`):
+Neon Postgres is **not required** — by default, dedup and section hints run locally in an ephemeral in-memory `bun:sqlite` database. If you want persistent `url_cache` and `pr_audits` calibration:
 
-   ```bash
-   DATABASE_URL="postgres://..." bun run migrate
-   ```
-
-2. **Initial repo sync** (also runs automatically on `push` to `master`):
-
-   ```bash
-   DATABASE_URL="postgres://..." LLM_BASE_URL="..." LLM_API_KEY="..." \
-     bun run sync --repo=dalisoft/awesome-hosting --readme=../awesome-hosting/README.md --config=examples/awesome-hosting.yml
-   ```
-
-3. **Calibrate after 100 closed PRs** (compares shadow verdicts in `pr_audits` against your real merges/closes):
-
-   ```bash
-   DATABASE_URL="postgres://..." GITHUB_TOKEN="..." \
-     bun run calibrate --repo=dalisoft/awesome-hosting
-   ```
-
-   Once `AUTO_MERGE` precision is **>= 98%**, set repository variable `UNSAFE_ALLOW_AUTO_MERGE=1`.
+1. **Migrate schema once:** `DATABASE_URL="postgres://..." bun run migrate`
+2. **Calibrate after 100 closed PRs:** `DATABASE_URL="postgres://..." GITHUB_TOKEN="..." bun run calibrate --repo=dalisoft/awesome-hosting`
+3. Once `AUTO_MERGE` precision is **>= 98%**, set repository variable `UNSAFE_ALLOW_AUTO_MERGE=1`.
 
 ## Security Model
 
@@ -184,14 +187,14 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 
 ## Architecture
 
-Zero runtime npm dependencies — uses built-in **`Bun.SQL`** and **`Bun.YAML`**:
+Zero runtime npm dependencies — uses built-in **`bun:sqlite`**, **`Bun.SQL`**, and **`Bun.YAML`**:
 
-- `src/checks/` — account age, starred check, README diff parser, URL hygiene, PR conventions, GitHub/RDAP project age
-- `src/cli/` — `preflight.ts`, `audit-pr.ts`, `sync-db.ts`, `calibrate.ts`, `migrate.ts`
+- `src/checks/` — account age, starred check, README bullet/table/autolink diff (`diff.ts`, `table.ts`), ephemeral SQLite FTS5 + model-free TF-IDF (`local-index.ts`), URL hygiene & redirect check, PR conventions, GitHub/RDAP project age, VLM check rules
+- `src/cli/` — `preflight.ts`, `audit-pr.ts`, `sync-db.ts`, `calibrate.ts`, `migrate.ts`, `maintain.ts`
 - `src/config/` — defaults, YAML + env loader, URL normalization
-- `src/db/` — Neon Postgres client, dedup, `pgvector` section matching, URL cache, PR audit telemetry
-- `src/github/` — GitHub REST helpers, updatable comments, Markdown report formatters
-- `src/providers/` — Firecrawl, Vision VLM, Embeddings, Decision API (`systemone` / `decisions`), hybrid scorer
+- `src/db/` — optional Neon Postgres client, dedup, `pgvector` section matching, URL cache, PR audit telemetry
+- `src/github/` — GitHub REST helpers, PR reviews with prior-review state tracking, Markdown formatters
+- `src/providers/` — Firecrawl, zero-dep HTML→Markdown (`html-md.ts`), Vision VLM (`gpt-6-luna`), optional Embeddings & Decision API
 
 ## Development
 
