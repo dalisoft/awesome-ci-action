@@ -78,7 +78,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     decision_secondary: '',
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,
-    vision: 'gemini-3-8-flash'
+    vision: 'deepseek-v4-1-flash-1214-fast'
   },
   pr: {
     branch: 'skip',
