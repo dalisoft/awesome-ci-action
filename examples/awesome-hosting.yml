@@ -21,11 +21,11 @@ models:
   embed: perplexity/pplx-embed-v2-context-9b
   embed_dim: 2048
   vision: gpt-6-luna
-  vision_reasoning_effort: medium
+  vision_reasoning_effort: high
   decision: typesafeai-jev-1-16-0
 
 checks:
-  embed_weight: 0.25
+  embed_weight: 0
   require_english: true
   require_public_pricing: true
   require_self_serve: true

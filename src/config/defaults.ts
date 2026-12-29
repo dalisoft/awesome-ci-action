@@ -67,7 +67,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     'reddit.com'
   ],
   checks: {
-    embed_weight: 0.2,
+    embed_weight: 0,
     require_english: true,
     require_public_pricing: false,
     require_self_serve: false,
@@ -96,7 +96,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     embed: 'perplexity/pplx-embed-v2-context-9b',
     embed_dim: 2048,
     vision: 'gpt-6-luna',
-    vision_reasoning_effort: 'medium'
+    vision_reasoning_effort: 'high'
   },
   pr: {
     branch: 'skip',

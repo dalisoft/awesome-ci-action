@@ -74,7 +74,7 @@ export async function visionAudit(
     });
 
   const body: Record<string, unknown> = {
-    max_tokens: 4096,
+    max_tokens: 6144,
     messages: [{ content, role: 'user' }],
     model: cfg.models.vision,
     response_format: { type: 'json_object' }
