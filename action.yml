@@ -35,14 +35,17 @@ runs:
       with:
         persist-credentials: false
 
-    - name: Checkout PR head (data only, never executed)
+    - name: Fetch PR README.md (plain data only, no fork checkout)
       if: github.event_name == 'pull_request_target'
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: ${{ github.event.pull_request.head.repo.full_name }}
-        ref: ${{ github.event.pull_request.head.sha }}
-        path: pr
-        persist-credentials: false
+      shell: bash
+      env:
+        GH_TOKEN: ${{ env.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        mkdir -p pr
+        gh api "repos/$GH_REPO/contents/README.md?ref=refs/pull/$PR_NUMBER/head" \
+          -H "Accept: application/vnd.github.raw+json" > pr/README.md
 
     - name: Markdown lint (rumdl)
       id: lint
@@ -51,7 +54,7 @@ runs:
       with:
         config: .rumdl.toml
         command: fmt-check
-        path: ${{ github.event_name == 'pull_request_target' && 'pr' || '' }}
+        path: ${{ github.event_name == 'pull_request_target' && 'pr/README.md' || '' }}
 
     - name: Setup Bun
       if: github.event_name == 'pull_request_target'
