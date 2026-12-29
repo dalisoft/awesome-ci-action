@@ -1,4 +1,8 @@
-import type { PrValidationConfig } from '../config/defaults.ts';
+import type {
+  BranchUpToDateMode,
+  PrValidationConfig
+} from '../config/defaults.ts';
+import { ghApi } from '../github/api.ts';
 
 export interface CheckItem {
   detail: string;
@@ -6,6 +10,7 @@ export interface CheckItem {
   id: string;
   label: string;
   ok: boolean;
+  warn?: boolean;
 }
 
 export interface PrCommit {
@@ -87,4 +92,42 @@ export function validatePrConventions(
   }
 
   return out;
+}
+
+export function buildBranchUpToDateCheck(
+  behindBy: number,
+  baseRef: string,
+  mode: BranchUpToDateMode
+): CheckItem | null {
+  if (mode === 'off') return null;
+  const upToDate = behindBy <= 0;
+  return {
+    detail: upToDate
+      ? `Up to date with \`${baseRef}\``
+      : `Behind \`${baseRef}\` by **${behindBy}** commit(s)${mode === 'warn' ? ' (optional)' : ''}`,
+    fixHint: `Update or rebase your branch with \`${baseRef}\`.`,
+    id: 'branch_up_to_date',
+    label: `Branch Up to Date (\`${baseRef}\`)`,
+    ok: upToDate || mode === 'warn',
+    warn: !upToDate && mode === 'warn'
+  };
+}
+
+export async function checkBranchUpToDate(
+  repo: string,
+  baseRef: string,
+  headSha: string,
+  mode: BranchUpToDateMode,
+  token: string
+): Promise<CheckItem | null> {
+  if (mode === 'off' || !baseRef || !headSha) return null;
+  try {
+    const cmp = await ghApi<{ behind_by?: number }>(
+      `repos/${repo}/compare/${encodeURIComponent(baseRef)}...${encodeURIComponent(headSha)}`,
+      token
+    );
+    return buildBranchUpToDateCheck(cmp.behind_by ?? 0, baseRef, mode);
+  } catch {
+    return null;
+  }
 }

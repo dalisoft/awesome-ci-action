@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { type PrCommit, validatePrConventions } from '../src/checks/pr.ts';
+import {
+  buildBranchUpToDateCheck,
+  type PrCommit,
+  validatePrConventions
+} from '../src/checks/pr.ts';
 
 const mkCommit = (message: string, sha = '1234567890'): PrCommit => ({
   commit: { message, verification: { verified: true } },
@@ -55,5 +59,18 @@ describe('pr conventional-commits validation', () => {
     );
     expect(bad).toHaveLength(3);
     expect(bad.every((c) => !c.ok)).toBe(true);
+  });
+
+  test('handles require_branch_up_to_date modes (off, warn, fail)', () => {
+    expect(buildBranchUpToDateCheck(5, 'master', 'off')).toBeNull();
+    const warn = buildBranchUpToDateCheck(5, 'master', 'warn');
+    expect(warn?.ok).toBe(true);
+    expect(warn?.warn).toBe(true);
+    const fail = buildBranchUpToDateCheck(5, 'master', 'fail');
+    expect(fail?.ok).toBe(false);
+    expect(fail?.warn).toBe(false);
+    const fresh = buildBranchUpToDateCheck(0, 'master', 'fail');
+    expect(fresh?.ok).toBe(true);
+    expect(fresh?.warn).toBe(false);
   });
 });

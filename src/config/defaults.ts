@@ -1,4 +1,5 @@
 export type CheckMode = 'check' | 'skip';
+export type BranchUpToDateMode = 'fail' | 'off' | 'warn';
 
 export interface AuditChecksConfig {
   require_english: boolean;
@@ -44,6 +45,7 @@ export interface AuditConfig {
   };
   pr: PrValidationConfig;
   reject_max_score: number;
+  require_branch_up_to_date: BranchUpToDateMode;
   require_starred: boolean;
   reviewer: ReviewerConfig;
   signed_commits: boolean;
@@ -97,6 +99,7 @@ export const DEFAULT_CONFIG: AuditConfig = {
     title: 'skip'
   },
   reject_max_score: 0.36,
+  require_branch_up_to_date: 'warn',
   require_starred: true,
   reviewer: {
     email: 'opensource@dalisoft.uz',

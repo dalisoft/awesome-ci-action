@@ -5,6 +5,7 @@ import { diffAddedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { runEntryChecks } from '../checks/entry.ts';
 import {
   type CheckItem,
+  checkBranchUpToDate,
   type PrCommit,
   validatePrConventions
 } from '../checks/pr.ts';
@@ -43,7 +44,8 @@ async function main() {
   ];
 
   const needCommits = cfg.signed_commits || cfg.pr.commits === 'check';
-  const [commits, prFiles, acct, starred] = await Promise.all([
+  const baseRef = arg('base-ref') || process.env.PR_BASE_REF || '';
+  const [commits, prFiles, acct, starred, branchCheck] = await Promise.all([
     needCommits
       ? ghApi<PrCommit[]>(
           `repos/${repo}/pulls/${prNumber}/commits?per_page=100`,
@@ -55,7 +57,14 @@ async function main() {
       token
     ),
     checkAccountAge(author, token),
-    checkAuthorStarredRepo(author, repo, token)
+    checkAuthorStarredRepo(author, repo, token),
+    checkBranchUpToDate(
+      repo,
+      baseRef,
+      commitSha,
+      cfg.require_branch_up_to_date,
+      token
+    )
   ]);
 
   if (cfg.signed_commits) {
@@ -80,6 +89,8 @@ async function main() {
       commits
     )
   );
+
+  if (branchCheck) checks.push(branchCheck);
 
   const badFiles = prFiles.filter(
     (f) => !cfg.allowed_files.includes(f.filename)

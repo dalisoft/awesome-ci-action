@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
   type AuditConfig,
+  type BranchUpToDateMode,
   DEFAULT_CONFIG,
   type PrValidationConfig,
   type ReviewerConfig
@@ -29,6 +30,18 @@ const envBool = (k: string): boolean | undefined => {
     ? true
     : v === 'false' || v === '0'
       ? false
+      : undefined;
+};
+
+const parseUpToDateMode = (v: unknown): BranchUpToDateMode | undefined => {
+  if (v === true) return 'fail';
+  if (v === false) return 'off';
+  const s = typeof v === 'string' ? v.toLowerCase().trim() : '';
+  if (s === 'fail' || s === 'off' || s === 'warn') return s;
+  return s === 'true' || s === '1'
+    ? 'fail'
+    : s === 'false' || s === '0'
+      ? 'off'
       : undefined;
 };
 
@@ -98,6 +111,10 @@ export function loadConfig(configPath?: string): AuditConfig {
       envNum('INPUT_REJECT_MAX_SCORE') ??
       file.reject_max_score ??
       DEFAULT_CONFIG.reject_max_score,
+    require_branch_up_to_date:
+      parseUpToDateMode(process.env.INPUT_REQUIRE_BRANCH_UP_TO_DATE) ??
+      parseUpToDateMode(file.require_branch_up_to_date) ??
+      DEFAULT_CONFIG.require_branch_up_to_date,
     require_starred:
       envBool('INPUT_REQUIRE_STARRED') ??
       file.require_starred ??

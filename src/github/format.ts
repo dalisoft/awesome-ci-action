@@ -16,6 +16,7 @@ export function formatPreflightBody(
   opts?: { author?: string; onBehalfOf?: string }
 ): string {
   const failed = checks.filter((c) => !c.ok);
+  const warned = checks.filter((c) => c.ok && c.warn);
   const greeting = opts?.author
     ? `Hey @${opts.author}, thank you for your contribution! Before I can review this PR, please fix:`
     : 'Fix the items below and push again.';
@@ -25,6 +26,13 @@ export function formatPreflightBody(
     greeting,
     '',
     ...failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`),
+    ...(warned.length
+      ? [
+          '',
+          '_Optional (preferred):_',
+          ...warned.map((w) => `- **${w.label}:** ${w.fixHint || w.detail}`)
+        ]
+      : []),
     '',
     'Once updated, push your changes and the review will re-run automatically!',
     '',
@@ -33,7 +41,8 @@ export function formatPreflightBody(
     '| Check | Status | Details |',
     '|---|---|---|',
     ...checks.map(
-      (c) => `| ${c.label} | ${c.ok ? '✅' : '❌'} | ${c.detail} |`
+      (c) =>
+        `| ${c.label} | ${c.ok ? (c.warn ? '⚠️' : '✅') : '❌'} | ${c.detail} |`
     ),
     '',
     '</details>',
