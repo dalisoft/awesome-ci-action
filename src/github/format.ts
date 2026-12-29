@@ -35,6 +35,7 @@ export interface AuditReportInput {
   payload: Record<string, unknown>;
   predictedSection: string;
   reasons: string[];
+  reviewComment?: string;
   safeToAutoMerge: boolean;
   shadowMode: boolean;
   vlmSummary?: string;
@@ -43,10 +44,7 @@ export interface AuditReportInput {
 
 export function formatAuditBody(input: AuditReportInput): string {
   const { entry, fitScore, embedScore, decisionScore } = input;
-  return [
-    input.marker,
-    `### 🤖 Awesome Audit — ${input.badge}`,
-    '',
+  const details = [
     entry
       ? `**Submission:** [${entry.title}](${entry.url}) → \`${entry.section || '(none)'}\``
       : '**Submission:** _(none parsed)_',
@@ -68,13 +66,20 @@ export function formatAuditBody(input: AuditReportInput): string {
       : '',
     input.vlmSummary ? `> ${input.vlmSummary}\n` : '',
     input.shadowMode
-      ? '_Shadow mode (`UNSAFE_ALLOW_AUTO_MERGE != 1`). Logged to Neon for 100-PR calibration._'
+      ? '_Shadow mode (`UNSAFE_ALLOW_AUTO_MERGE != 1`)._'
       : input.safeToAutoMerge
         ? '_Auto-merge enabled (`UNSAFE_ALLOW_AUTO_MERGE=1`) and all gates passed._'
-        : '_Waiting for maintainer review._',
-    '',
-    `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`
+        : '_Waiting for maintainer review._'
   ]
     .filter((l) => l !== '')
+    .join('\n');
+
+  return [
+    input.marker,
+    input.reviewComment ? `${input.reviewComment.trim()}\n` : '',
+    `<details><summary>🤖 Audit details — ${input.badge}</summary>\n\n${details}\n\n</details>`,
+    `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`
+  ]
+    .filter(Boolean)
     .join('\n');
 }

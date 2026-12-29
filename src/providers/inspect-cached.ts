@@ -24,7 +24,8 @@ export async function inspectEntryWithCache(
   cfg: AuditConfig,
   repo: string,
   entry: ParsedEntry,
-  token: string
+  token: string,
+  author?: string
 ): Promise<InspectedEntry> {
   const cached = sql ? await getCachedUrl(sql, entry.urlKey, 14) : null;
   if (cached) {
@@ -62,7 +63,7 @@ export async function inspectEntryWithCache(
 
   let vlm: VlmAuditResult | null = null;
   if (webRes.alive && process.env.LLM_BASE_URL && process.env.LLM_API_KEY) {
-    vlm = await visionAudit(cfg, repo, entry, webRes);
+    vlm = await visionAudit(cfg, repo, { ...entry, author }, webRes);
   }
 
   if (sql) {

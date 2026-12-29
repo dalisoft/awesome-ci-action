@@ -75,7 +75,14 @@ async function main() {
         }
       }
 
-      const web = await inspectEntryWithCache(sql, cfg, repo, entry, token);
+      const web = await inspectEntryWithCache(
+        sql,
+        cfg,
+        repo,
+        entry,
+        token,
+        author
+      );
       ({ alive, httpStatus, projectAgeDays, vlm } = web);
       if (!alive) hardBlockers.push(`URL unreachable (HTTP ${httpStatus}).`);
       if (vlm && (!vlm.alive || !vlm.is_real_product)) {
@@ -125,6 +132,7 @@ async function main() {
       },
       predictedSection,
       reasons,
+      reviewComment: vlm?.review_comment,
       safeToAutoMerge,
       shadowMode,
       vlmLine,
