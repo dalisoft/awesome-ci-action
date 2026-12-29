@@ -29,3 +29,6 @@ criteria:
   exclude: >
     UI component library, admin dashboard template, Docker/PaaS host, coding agent,
     linter, generic database without admin UI, or abandoned/archived project
+  extra_rules:
+    - 'Must be a real CMS, ERP, EMR, CRM, LMS, blog engine, or internal-tools builder — pure admin/dashboard UI templates belong in awesome-ui-libraries, not here.'
+    - 'All table columns (Name, Framework, Repository, Website, License) must be filled with direct canonical links, sorted alphabetically.'

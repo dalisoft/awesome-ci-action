@@ -31,4 +31,5 @@ criteria:
     Backend hosting service, CLI coding agent, CMS/ERP, desktop OS utility,
     or outdated/dead UI template
   extra_rules:
-    - 'All table columns (name, framework, repository/website URL) must be properly filled with direct canonical links.'
+    - 'Must be a working frontend UI library, component kit, template, or design resource with a live website or active GitHub repo.'
+    - 'All table columns (Name, Framework, Repository, Website) must be properly filled with direct canonical links and sorted alphabetically.'
