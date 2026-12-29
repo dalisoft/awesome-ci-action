@@ -70,20 +70,11 @@ concurrency:
 
 jobs:
   audit:
-    uses: dalisoft/awesome-ci-action/.github/workflows/awesome-audit.yml@v0.0.1
+    uses: dalisoft/awesome-ci-action/.github/workflows/awesome-audit.yml@v0.0.2
     with:
-      audit_ref: v0.0.1
+      audit_ref: v0.0.2
       config_path: .github/awesome-audit.yml
-      authorized_access: "dalisoft,dependabot[bot]"
-      minimum_account_age: 45
-      minimum_project_age: 45
-      require_starred: true
-      signed_commits: true
       auto_merge: ${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}
-      reviewer: |
-        name: Awesome Audit Bot
-        email: bot@dalisoft.dev
-        on_behalf_of: Dav
     secrets:
       LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -93,11 +84,13 @@ jobs:
 
 ### 2. Add `.github/awesome-audit.yml` to your awesome repo
 
+All audit settings live in this static config file (single source of truth):
+
 ```yaml
 authorized_access:
   - dalisoft
   - dependabot[bot]
-minimum_account_age: 45
+minimum_account_age: 60
 minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
@@ -112,8 +105,8 @@ pr:
   branch: skip   # check | skip (default: skip)
 
 reviewer:
-  name: Awesome Audit Bot
-  email: bot@dalisoft.dev
+  name: Davlatjon Shavkatov
+  email: opensource@dalisoft.uz
   on_behalf_of: Dav
 
 models:
@@ -141,19 +134,13 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 
 ### Inputs (`with:`)
 
-| Input                 | Type      | Default                     | Description                                                        |
-|-----------------------|-----------|-----------------------------|--------------------------------------------------------------------|
-| `config_path`         | `string`  | `.github/awesome-audit.yml` | Path to per-repo YAML config                                       |
-| `authorized_access`   | `string`  | `dalisoft,dependabot[bot]`  | Comma-separated logins that skip external pre-flight/product audit |
-| `minimum_account_age` | `number`  | `45`                        | Minimum submitter GitHub account age (days)                        |
-| `minimum_project_age` | `number`  | `45`                        | Minimum GitHub repo or RDAP domain age (days)                      |
-| `require_starred`     | `boolean` | `true`                      | Verify PR author starred the repository                            |
-| `signed_commits`      | `boolean` | `true`                      | Require verified GPG/SSH commit signatures                         |
-| `auto_merge`          | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`                  |
-| `reviewer`            | `string`  | YAML object                 | `name`, `email`, `on_behalf_of`, and optional `style`              |
-| `pr`                  | `string`  | `""`                        | Optional YAML object (`presets`, `title`, `commits`, `branch`)     |
-| `maintainer_login`    | `string`  | `dalisoft`                  | Maintainer username for `maintainer-lgtm`                          |
-| `audit_ref`           | `string`  | `main`                      | Branch or tag of `dalisoft/awesome-ci-action`                      |
+| Input               | Type      | Default                     | Description                                                        |
+|---------------------|-----------|-----------------------------|--------------------------------------------------------------------|
+| `config_path`       | `string`  | `.github/awesome-audit.yml` | Path to per-repo static YAML config (all audit settings live here) |
+| `audit_ref`         | `string`  | `v0.0.2`                    | Release tag or branch of `dalisoft/awesome-ci-action`              |
+| `auto_merge`        | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`                  |
+| `authorized_access` | `string`  | `dalisoft,dependabot[bot]`  | Comma-separated logins that skip external pre-flight/product audit |
+| `maintainer_login`  | `string`  | `dalisoft`                  | Maintainer username for `maintainer-lgtm`                          |
 
 ### Secrets (`secrets:`)
 

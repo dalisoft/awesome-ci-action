@@ -12,37 +12,10 @@ on:
         description: "Path to .github/awesome-audit.yml in the caller repo"
         type: string
         default: ".github/awesome-audit.yml"
-      minimum_account_age:
-        description: "Minimum GitHub account age in days"
-        type: number
-        default: 60
-      minimum_project_age:
-        description: "Minimum project / domain age in days"
-        type: number
-        default: 45
-      require_starred:
-        description: "Check whether the PR author starred this repository"
-        type: boolean
-        default: true
-      signed_commits:
-        description: "Require verified signed commits on PRs"
-        type: boolean
-        default: true
       auto_merge:
         description: "Enable auto-merge for qualifying external PRs (pass vars.UNSAFE_ALLOW_AUTO_MERGE == '1')"
         type: boolean
         default: false
-      reviewer:
-        description: "YAML object string: name, email, on_behalf_of, style"
-        type: string
-        default: |
-          name: Davlatjon Shavkatov
-          email: opensource@dalisoft.uz
-          on_behalf_of: Dav
-      pr:
-        description: "YAML object string for PR validation (presets, title, commits, branch)"
-        type: string
-        default: ""
       maintainer_login:
         description: "Maintainer GitHub username (used for maintainer-lgtm)"
         type: string
@@ -54,7 +27,7 @@ on:
       audit_ref:
         description: "Branch/tag of dalisoft/awesome-ci-action to run"
         type: string
-        default: "main"
+        default: "v0.0.2"
     secrets:
       DATABASE_URL:
         description: "Neon Postgres connection string (pgvector + pg_trgm)"
@@ -140,12 +113,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
           LINT_RESULT: ${{ needs.lint.result }}
-          INPUT_MINIMUM_ACCOUNT_AGE: ${{ inputs.minimum_account_age }}
-          INPUT_MINIMUM_PROJECT_AGE: ${{ inputs.minimum_project_age }}
-          INPUT_REQUIRE_STARRED: ${{ inputs.require_starred }}
-          INPUT_SIGNED_COMMITS: ${{ inputs.signed_commits }}
-          INPUT_REVIEWER: ${{ inputs.reviewer }}
-          INPUT_PR: ${{ inputs.pr }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -210,12 +177,6 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
           UNSAFE_ALLOW_AUTO_MERGE: ${{ inputs.auto_merge && '1' || '0' }}
-          INPUT_MINIMUM_ACCOUNT_AGE: ${{ inputs.minimum_account_age }}
-          INPUT_MINIMUM_PROJECT_AGE: ${{ inputs.minimum_project_age }}
-          INPUT_REQUIRE_STARRED: ${{ inputs.require_starred }}
-          INPUT_SIGNED_COMMITS: ${{ inputs.signed_commits }}
-          INPUT_REVIEWER: ${{ inputs.reviewer }}
-          INPUT_PR: ${{ inputs.pr }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
