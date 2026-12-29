@@ -29,6 +29,29 @@ describe('formatPreflightBody', () => {
     expect(lines[3]).toBe('');
     expect(lines[4]).toContain('Hey @alice');
   });
+
+  test('formats strict rejection when closeReason is set', () => {
+    const body = formatPreflightBody(
+      '<!-- awesome-audit-preflight -->',
+      [
+        {
+          closeReason: 'Project is only 1 day(s) old.',
+          detail: '**1d** old',
+          id: 'project_age',
+          label: 'Project / Domain Age (≥ 45d)',
+          ok: false
+        }
+      ],
+      {
+        author: 'bob',
+        closeReason: 'Project is only 1 day(s) old.',
+        onBehalfOf: 'Dav',
+        onBehalfOfUrl: 'https://github.com/dalisoft'
+      }
+    );
+    expect(body).toContain('Unfortunately, this PR is being closed:');
+    expect(body).toContain('- **Rejected:** Project is only 1 day(s) old.');
+  });
 });
 
 describe('formatAuditBody', () => {

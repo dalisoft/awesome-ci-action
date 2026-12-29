@@ -11,7 +11,7 @@ import {
 } from '../checks/pr.ts';
 import { loadConfig } from '../config/load.ts';
 import { ghApi } from '../github/api.ts';
-import { postRequestChanges } from '../github/comments.ts';
+import { closePr, postRequestChanges } from '../github/comments.ts';
 import { formatPreflightBody } from '../github/format.ts';
 import { arg, getGhToken, isSkippedAuthor, setOutput } from './env.ts';
 
@@ -146,12 +146,15 @@ async function main() {
   const passed = checks.every((c) => c.ok);
   setOutput('passed', String(passed));
   if (!passed) {
+    const closeReason = checks.find((c) => !c.ok && c.closeReason)?.closeReason;
     const body = formatPreflightBody(MARKER, checks, {
       author,
+      closeReason,
       onBehalfOf: cfg.reviewer.on_behalf_of,
       onBehalfOfUrl: cfg.reviewer.url
     });
     await postRequestChanges(repo, prNumber, commitSha, MARKER, body, token);
+    if (closeReason) await closePr(repo, prNumber, token);
     process.exit(1);
   }
   console.log(`[preflight] All ${checks.length} checks passed.`);

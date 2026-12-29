@@ -69,6 +69,10 @@ export function loadConfig(configPath?: string): AuditConfig {
       envList('INPUT_AUTHORIZED_ACCESS') ??
       file.authorized_access ??
       DEFAULT_CONFIG.authorized_access,
+    auto_close_project_age:
+      envNum('INPUT_AUTO_CLOSE_PROJECT_AGE') ??
+      file.auto_close_project_age ??
+      DEFAULT_CONFIG.auto_close_project_age,
     auto_merge: process.env.UNSAFE_ALLOW_AUTO_MERGE === '1',
     auto_merge_min_score:
       envNum('INPUT_AUTO_MERGE_MIN_SCORE') ??

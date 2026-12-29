@@ -26,6 +26,7 @@ export interface ReviewerConfig {
 export interface AuditConfig {
   allowed_files: string[];
   authorized_access: string[];
+  auto_close_project_age: number;
   auto_merge: boolean;
   auto_merge_min_score: number;
   blocked_hosts: string[];
@@ -55,6 +56,7 @@ export interface AuditConfig {
 export const DEFAULT_CONFIG: AuditConfig = {
   allowed_files: ['README.md'],
   authorized_access: ['dalisoft', 'dependabot[bot]'],
+  auto_close_project_age: 15,
   auto_merge: false,
   auto_merge_min_score: 0.84,
   blocked_hosts: [

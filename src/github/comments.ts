@@ -149,3 +149,17 @@ export async function postRequestChanges(
     token
   );
 }
+
+export async function closePr(
+  repo: string,
+  prNumber: number,
+  token: string
+): Promise<void> {
+  const res = await ghWrite(
+    'PATCH',
+    `repos/${repo}/pulls/${prNumber}`,
+    { state: 'closed' },
+    token
+  );
+  if (!res.ok) console.warn(`[warn] Close PR HTTP ${res.status}`);
+}

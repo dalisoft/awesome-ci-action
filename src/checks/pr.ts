@@ -5,6 +5,7 @@ import type {
 import { ghApi } from '../github/api.ts';
 
 export interface CheckItem {
+  closeReason?: string;
   detail: string;
   fixHint?: string;
   id: string;
