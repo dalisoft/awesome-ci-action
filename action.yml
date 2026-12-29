@@ -122,6 +122,7 @@ runs:
       run: |
         if [ "$IS_SKIPPED" = "1" ]; then
           GH_TOKEN="$APPROVE_TOKEN" gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM!" || true
+          sleep 2
           gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --squash --delete-branch || \
             gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash --delete-branch || true
         else
