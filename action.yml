@@ -31,12 +31,13 @@ runs:
   using: 'composite'
   steps:
     - name: Checkout base repository (trusted)
+      if: github.event.action != 'closed'
       uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
     - name: Fetch PR README.md (plain data only, no fork checkout)
-      if: github.event_name == 'pull_request_target'
+      if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
       shell: bash
       env:
         GH_TOKEN: ${{ env.GITHUB_TOKEN }}
@@ -49,6 +50,7 @@ runs:
 
     - name: Markdown lint (rumdl)
       id: lint
+      if: github.event.action != 'closed'
       continue-on-error: true
       uses: rvben/rumdl@v0.4.4
       with:
@@ -57,12 +59,12 @@ runs:
         path: ${{ github.event_name == 'pull_request_target' && 'pr/README.md' || '' }}
 
     - name: Setup Bun
-      if: github.event_name == 'pull_request_target'
+      if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
       uses: oven-sh/setup-bun@v2.2.0
 
     - name: Pre-Flight Gate (zero-token deterministic checks)
       id: preflight
-      if: github.event_name == 'pull_request_target'
+      if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
       shell: bash
       env:
         LINT_RESULT: ${{ steps.lint.outcome }}
@@ -107,6 +109,7 @@ runs:
     - name: Auto-approve & squash merge (authorized / qualifying auto-merge)
       if: >-
         github.event_name == 'pull_request_target' &&
+        github.event.action != 'closed' &&
         steps.lint.outcome == 'success' &&
         (
           (steps.preflight.outputs.passed == 'skipped' && github.event.pull_request.head.repo.full_name == github.repository) ||
@@ -128,3 +131,18 @@ runs:
         else
           gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash --delete-branch
         fi
+
+    - name: Delete merged head branch (same-repo PRs)
+      if: >-
+        github.event_name == 'pull_request_target' &&
+        github.event.action == 'closed' &&
+        github.event.pull_request.merged == true &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.head.ref != github.event.pull_request.base.ref
+      shell: bash
+      env:
+        GH_TOKEN: ${{ env.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      run: |
+        gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$HEAD_REF" 2>/dev/null || true
