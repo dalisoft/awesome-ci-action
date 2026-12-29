@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { evaluateVlmChecks } from '../src/checks/entry.ts';
 import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
+import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
 import { blendFitScore, resolveVerdict } from '../src/providers/score.ts';
 
@@ -115,5 +116,46 @@ describe('config loader & verdict logic', () => {
     } finally {
       delete process.env.INPUT_DECISION_SECONDARY_MODEL;
     }
+  });
+
+  test('formats PR review comments with on_behalf_of signature and preflight payload', () => {
+    const pf = formatPreflightBody(
+      '<!-- pf -->',
+      [
+        {
+          detail: '1 unsigned',
+          fixHint: 'Sign with GPG',
+          id: 'signed_commits',
+          label: 'Signed Commits',
+          ok: false
+        }
+      ],
+      { author: 'alice', onBehalfOf: 'Dav' }
+    );
+    expect(pf).toContain('Hey @alice');
+    expect(pf).toContain('This review was made on behalf of Dav.');
+    expect(pf).toContain(
+      '<!-- awesome-preflight:{"failed":["Signed Commits"]} -->'
+    );
+
+    const body = formatAuditBody({
+      alive: true,
+      badge: '🟢 AUTO-MERGE',
+      decisionScore: null,
+      embedScore: null,
+      fitScore: 0.95,
+      hardBlockers: [],
+      httpStatus: 200,
+      marker: '<!-- audit -->',
+      onBehalfOf: 'Dav',
+      payload: { verdict: 'AUTO_MERGE' },
+      predictedSection: 'VPS',
+      reasons: [],
+      reviewComment: 'Hey @alice, thank you for signing your commits!',
+      safeToAutoMerge: true,
+      shadowMode: false
+    });
+    expect(body).toContain('Hey @alice, thank you for signing your commits!');
+    expect(body).toContain('This review was made on behalf of Dav.');
   });
 });

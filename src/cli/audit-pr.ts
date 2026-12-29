@@ -7,7 +7,7 @@ import { loadConfig } from '../config/load.ts';
 import { recordPrAudit } from '../db/audits.ts';
 import { connectDb } from '../db/client.ts';
 import { checkDedup } from '../db/dedup.ts';
-import { upsertPrComment } from '../github/comments.ts';
+import { getPreviousAuditState, postPrReview } from '../github/comments.ts';
 import { formatAuditBody } from '../github/format.ts';
 import { inspectEntryWithCache } from '../providers/inspect-cached.ts';
 import { resolveVerdict, scoreEntry } from '../providers/score.ts';
@@ -58,6 +58,9 @@ async function main() {
     let fitScore: number | null = null;
     let predictedSection = '';
 
+    const prev = await getPreviousAuditState(repo, prNumber, token);
+    const resolvedItems = [...prev.prevFailedChecks, ...prev.prevReasons];
+
     if (entry) {
       if (sql) {
         const dup = await checkDedup(sql, repo, entry.urlKey, entry.title);
@@ -81,7 +84,8 @@ async function main() {
         repo,
         entry,
         token,
-        author
+        author,
+        resolvedItems
       );
       ({ alive, httpStatus, projectAgeDays, vlm } = web);
       if (!alive) hardBlockers.push(`URL unreachable (HTTP ${httpStatus}).`);
@@ -121,11 +125,13 @@ async function main() {
       hardBlockers,
       httpStatus,
       marker: MARKER,
+      onBehalfOf: cfg.reviewer.on_behalf_of,
       payload: {
         decision_score: decisionScore,
         embed_score: embedScore,
         fit_score: fitScore,
         predicted_section: predictedSection,
+        reasons: [...hardBlockers, ...reasons],
         reviewer: { email: cfg.reviewer.email, name: cfg.reviewer.name },
         shadow_mode: shadowMode,
         verdict
@@ -139,7 +145,21 @@ async function main() {
       vlmSummary: vlm?.summary
     });
 
-    await upsertPrComment(repo, prNumber, MARKER, body, token);
+    const reviewEvent =
+      verdict === 'AUTO_MERGE'
+        ? 'APPROVE'
+        : verdict === 'REJECT' || reasons.length > 0
+          ? 'REQUEST_CHANGES'
+          : 'COMMENT';
+    await postPrReview(
+      repo,
+      prNumber,
+      commitSha,
+      reviewEvent,
+      MARKER,
+      body,
+      token
+    );
     if (sql) {
       await recordPrAudit(sql, {
         accountAgeDays: null,

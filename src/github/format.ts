@@ -2,14 +2,26 @@ import type { CheckItem } from '../checks/pr.ts';
 
 export function formatPreflightBody(
   marker: string,
-  checks: CheckItem[]
+  checks: CheckItem[],
+  opts?: { author?: string; onBehalfOf?: string }
 ): string {
   const failed = checks.filter((c) => !c.ok);
+  const greeting = opts?.author
+    ? `Hey @${opts.author}, thank you for your contribution! Before I can review this PR, please fix:`
+    : 'Fix the items below and push again.';
+  const sig = opts?.onBehalfOf
+    ? `\n_This review was made on behalf of ${opts.onBehalfOf}._`
+    : '';
   return [
     marker,
-    `### ❌ Pre-Flight Checks Failed (${failed.length} issue${failed.length === 1 ? '' : 's'})`,
+    greeting,
     '',
-    'Fix the items below and push again. _(Neon DB, Firecrawl & AI audit skipped until pre-flight passes.)_',
+    ...failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`),
+    '',
+    'Once updated, push your changes and the review will re-run automatically!',
+    sig,
+    '',
+    `<details><summary>❌ Pre-Flight Checks (${failed.length} issue${failed.length === 1 ? '' : 's'})</summary>`,
     '',
     '| Check | Status | Details |',
     '|---|---|---|',
@@ -17,9 +29,11 @@ export function formatPreflightBody(
       (c) => `| ${c.label} | ${c.ok ? '✅' : '❌'} | ${c.detail} |`
     ),
     '',
-    '**How to fix:**',
-    ...failed.map((f) => `- **${f.label}:** ${f.fixHint || f.detail}`)
-  ].join('\n');
+    '</details>',
+    `<!-- awesome-preflight:${JSON.stringify({ failed: failed.map((f) => f.label) })} -->`
+  ]
+    .filter((l) => l !== undefined)
+    .join('\n');
 }
 
 export interface AuditReportInput {
@@ -32,6 +46,7 @@ export interface AuditReportInput {
   hardBlockers: string[];
   httpStatus: number;
   marker: string;
+  onBehalfOf?: string;
   payload: Record<string, unknown>;
   predictedSection: string;
   reasons: string[];
@@ -74,9 +89,14 @@ export function formatAuditBody(input: AuditReportInput): string {
     .filter((l) => l !== '')
     .join('\n');
 
+  const sig = input.onBehalfOf
+    ? `_This review was made on behalf of ${input.onBehalfOf}._\n`
+    : '';
+
   return [
     input.marker,
     input.reviewComment ? `${input.reviewComment.trim()}\n` : '',
+    sig,
     `<details><summary>🤖 Audit details — ${input.badge}</summary>\n\n${details}\n\n</details>`,
     `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`
   ]

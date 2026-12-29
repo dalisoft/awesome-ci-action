@@ -136,7 +136,10 @@ async function main() {
   const passed = checks.every((c) => c.ok);
   setOutput('passed', String(passed));
   if (!passed) {
-    const body = formatPreflightBody(MARKER, checks);
+    const body = formatPreflightBody(MARKER, checks, {
+      author,
+      onBehalfOf: cfg.reviewer.on_behalf_of
+    });
     await postRequestChanges(repo, prNumber, commitSha, MARKER, body, token);
     process.exit(1);
   }
