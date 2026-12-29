@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
-import { diffAddedEntries } from '../checks/diff.ts';
+import { diffAddedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { evaluateVlmChecks } from '../checks/entry.ts';
+import { buildLocalIndex } from '../checks/local-index.ts';
 import { loadConfig } from '../config/load.ts';
 import { recordPrAudit } from '../db/audits.ts';
 import { connectDb } from '../db/client.ts';
@@ -33,13 +34,14 @@ async function main() {
 
   const cfg = loadConfig(arg('config') || '.github/awesome-audit.yml');
   const sql = connectDb();
+  const baseMd = readFileSync(arg('base-readme') || 'README.md', 'utf8');
+  const headMd = readFileSync(arg('head-readme') || 'pr/README.md', 'utf8');
+  const localIndex = buildLocalIndex(
+    parseReadmeEntries(baseMd, cfg.ignored_sections)
+  );
 
   try {
-    const added = diffAddedEntries(
-      readFileSync(arg('base-readme') || 'README.md', 'utf8'),
-      readFileSync(arg('head-readme') || 'pr/README.md', 'utf8'),
-      cfg.ignored_sections
-    );
+    const added = diffAddedEntries(baseMd, headMd, cfg.ignored_sections);
     const entry = added[0];
     const hardBlockers: string[] = [];
     const reasons: string[] =
@@ -64,6 +66,13 @@ async function main() {
             `Duplicate (\`${dup.status}\`): **${dup.title}** (${dup.sourceRef || dup.section}).`
           );
         }
+      } else {
+        const dup = localIndex.findNearDuplicate(entry);
+        if (dup) {
+          hardBlockers.push(
+            `Duplicate (\`local\`): **${dup.title}** (${dup.section}).`
+          );
+        }
       }
 
       const web = await inspectEntryWithCache(sql, cfg, repo, entry, token);
@@ -74,7 +83,15 @@ async function main() {
       }
       reasons.push(...evaluateVlmChecks(cfg, entry, vlm));
 
-      const scored = await scoreEntry(sql, cfg, repo, entry, web.mainMd, vlm);
+      const scored = await scoreEntry(
+        sql,
+        cfg,
+        repo,
+        entry,
+        web.mainMd,
+        vlm,
+        localIndex
+      );
       ({ decisionScore, embedScore, fitScore, predictedSection } = scored);
       if (scored.sectionNote) reasons.push(scored.sectionNote);
     }
@@ -143,6 +160,7 @@ async function main() {
     setOutput('safe_to_automerge', String(safeToAutoMerge));
     setOutput('fit_score', String(fitScore ?? 0));
   } finally {
+    localIndex.close();
     if (sql) await sql.close();
   }
 }

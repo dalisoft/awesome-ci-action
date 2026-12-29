@@ -1,4 +1,5 @@
 import type { ParsedEntry } from '../checks/diff.ts';
+import type { LocalIndex } from '../checks/local-index.ts';
 import type { AuditConfig } from '../config/defaults.ts';
 import type { DbClient } from '../db/client.ts';
 import { matchSectionAndFit } from '../db/vectors.ts';
@@ -44,7 +45,8 @@ export async function scoreEntry(
   repo: string,
   entry: ParsedEntry,
   mainMd: string,
-  vlm: VlmAuditResult | null
+  vlm: VlmAuditResult | null,
+  localIndex: LocalIndex | null = null
 ): Promise<ScoreOutcome> {
   if (!process.env.LLM_BASE_URL || !process.env.LLM_API_KEY) {
     return {
@@ -66,8 +68,9 @@ export async function scoreEntry(
     .filter(Boolean)
     .join('\n');
 
+  const useRemoteEmbed = Boolean(sql) && cfg.checks.embed_weight > 0;
   const [vecs, decisionScore, secondaryDecisionScore] = await Promise.all([
-    sql
+    useRemoteEmbed
       ? embedTexts([text], cfg.models.embed, 'document').catch(() => null)
       : Promise.resolve(null),
     decisionFitScore(cfg, repo, text).catch(() => null),
@@ -78,13 +81,29 @@ export async function scoreEntry(
   let predictedSection = '';
   let sectionNote: string | undefined;
 
-  if (sql && vecs?.[0]) {
+  if (useRemoteEmbed && sql && vecs?.[0]) {
     const sec = await matchSectionAndFit(sql, repo, entry.section, vecs[0]);
     if (sec) {
       embedScore = sec.embedFitScore;
       predictedSection = sec.predictedSection;
       const diff =
         sec.targetSim == null || sec.predictedSim - sec.targetSim > 0.06;
+      if (
+        predictedSection.toLowerCase() !== entry.section.toLowerCase() &&
+        diff
+      ) {
+        sectionNote = `Section mismatch: submitted \`${entry.section}\`, suggested \`${predictedSection}\`.`;
+      }
+    }
+  } else if (localIndex) {
+    const sec = localIndex.predictSection(
+      `${entry.title} ${entry.description} ${vlm?.summary || ''}`,
+      entry.section
+    );
+    if (sec) {
+      predictedSection = sec.predictedSection;
+      const diff =
+        sec.targetSim == null || sec.predictedSim - sec.targetSim > 0.12;
       if (
         predictedSection.toLowerCase() !== entry.section.toLowerCase() &&
         diff
