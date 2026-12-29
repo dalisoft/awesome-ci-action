@@ -1,0 +1,123 @@
+name: 'Awesome CI Audit'
+description: 'Zero-token pre-flight gate + live HTML->Markdown & Vision VLM PR audit for awesome-* lists'
+author: 'Davlatjon Shavkatov'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  config_path:
+    description: 'Path to static .github/awesome-audit.yml in the caller repository'
+    required: false
+    default: '.github/awesome-audit.yml'
+  auto_merge:
+    description: 'Enable auto-merge for qualifying external PRs (pass vars.UNSAFE_ALLOW_AUTO_MERGE == "1")'
+    required: false
+    default: 'false'
+
+outputs:
+  preflight_passed:
+    description: 'Whether the zero-token pre-flight gate passed (true, false, or skipped)'
+    value: ${{ steps.preflight.outputs.passed }}
+  verdict:
+    description: 'Final audit verdict (AUTO_MERGE, NEEDS_REVIEW, REJECT, or SKIPPED)'
+    value: ${{ steps.audit.outputs.verdict }}
+  fit_score:
+    description: 'Numeric fit score (0..1) from the audit'
+    value: ${{ steps.audit.outputs.fit_score }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout base repository (trusted)
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Checkout PR head (data only, never executed)
+      if: github.event_name == 'pull_request_target'
+      uses: actions/checkout@v7.0.1
+      with:
+        repository: ${{ github.event.pull_request.head.repo.full_name }}
+        ref: ${{ github.event.pull_request.head.sha }}
+        path: pr
+        persist-credentials: false
+
+    - name: Markdown lint (rumdl)
+      id: lint
+      continue-on-error: true
+      uses: rvben/rumdl@v0.4.4
+      with:
+        config: .rumdl.toml
+        command: fmt-check
+        path: ${{ github.event_name == 'pull_request_target' && 'pr' || '' }}
+
+    - name: Setup Bun
+      if: github.event_name == 'pull_request_target'
+      uses: oven-sh/setup-bun@v2.2.0
+
+    - name: Pre-Flight Gate (zero-token deterministic checks)
+      id: preflight
+      if: github.event_name == 'pull_request_target'
+      shell: bash
+      env:
+        LINT_RESULT: ${{ steps.lint.outcome }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        CONFIG_PATH: ${{ inputs.config_path }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        bun run "$ACTION_PATH/src/cli/preflight.ts" \
+          --base-readme=README.md \
+          --head-readme=pr/README.md \
+          --config="$CONFIG_PATH"
+
+    - name: Product Audit (Web + Vision)
+      id: audit
+      if: github.event_name == 'pull_request_target' && steps.preflight.outputs.passed == 'true'
+      shell: bash
+      env:
+        UNSAFE_ALLOW_AUTO_MERGE: ${{ inputs.auto_merge == 'true' && '1' || '0' }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        CONFIG_PATH: ${{ inputs.config_path }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        bun run "$ACTION_PATH/src/cli/audit-pr.ts" \
+          --base-readme=README.md \
+          --head-readme=pr/README.md \
+          --config="$CONFIG_PATH"
+
+    - name: Fail if markdown lint failed on authorized PR
+      if: github.event_name == 'pull_request_target' && steps.preflight.outputs.passed == 'skipped' && steps.lint.outcome != 'success'
+      shell: bash
+      run: exit 1
+
+    - name: Auto-approve & squash merge (authorized / qualifying auto-merge)
+      if: >-
+        github.event_name == 'pull_request_target' &&
+        steps.lint.outcome == 'success' &&
+        (
+          (steps.preflight.outputs.passed == 'skipped' && github.event.pull_request.head.repo.full_name == github.repository) ||
+          (inputs.auto_merge == 'true' && steps.audit.outputs.safe_to_automerge == 'true')
+        )
+      shell: bash
+      env:
+        GH_TOKEN: ${{ env.REVIEWER_TOKEN || env.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        IS_SKIPPED: ${{ steps.preflight.outputs.passed == 'skipped' && '1' || '0' }}
+      run: |
+        if [ "$IS_SKIPPED" = "1" ] && [ "$PR_AUTHOR" != "dependabot[bot]" ]; then
+          gh pr review "$PR_NUMBER" --repo "$GH_REPO" --approve -b "LGTM!" || true
+        else
+          gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash
+        fi

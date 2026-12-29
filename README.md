@@ -70,15 +70,20 @@ concurrency:
 
 jobs:
   audit:
-    uses: dalisoft/awesome-ci-action/.github/workflows/awesome-audit.yml@v0.0.2
-    with:
-      config_path: .github/awesome-audit.yml
-      auto_merge: ${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}
-    secrets:
-      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-      REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
-      FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+    name: Awesome Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: dalisoft/awesome-ci-action@v0.0.3
+        with:
+          config_path: .github/awesome-audit.yml
+          auto_merge: ${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
 ```
 
 ### 2. Add `.github/awesome-audit.yml` to your awesome repo
@@ -133,13 +138,10 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 
 ### Inputs (`with:`)
 
-| Input               | Type      | Default                     | Description                                                        |
-|---------------------|-----------|-----------------------------|--------------------------------------------------------------------|
-| `config_path`       | `string`  | `.github/awesome-audit.yml` | Path to per-repo static YAML config (all audit settings live here) |
-| `audit_ref`         | `string`  | `v0.0.2`                    | Release tag or branch of `dalisoft/awesome-ci-action`              |
-| `auto_merge`        | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`                  |
-| `authorized_access` | `string`  | `dalisoft,dependabot[bot]`  | Comma-separated logins that skip external pre-flight/product audit |
-| `maintainer_login`  | `string`  | `dalisoft`                  | Maintainer username for `maintainer-lgtm`                          |
+| Input         | Type      | Default                     | Description                                                        |
+|---------------|-----------|-----------------------------|--------------------------------------------------------------------|
+| `config_path` | `string`  | `.github/awesome-audit.yml` | Path to per-repo static YAML config (all audit settings live here) |
+| `auto_merge`  | `boolean` | `false`                     | Pass `${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}`                  |
 
 ### Secrets (`secrets:`)
 
