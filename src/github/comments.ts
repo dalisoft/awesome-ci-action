@@ -85,7 +85,7 @@ export async function postPrReview(
   token: string
 ): Promise<void> {
   const reviews = await ghApi<
-    Array<{ body?: string; commit_id?: string; state?: string }>
+    Array<{ body?: string; commit_id?: string; id: number; state?: string }>
   >(`repos/${repo}/pulls/${prNumber}/reviews?per_page=100`, token).catch(
     () => []
   );
@@ -95,13 +95,30 @@ export async function postPrReview(
       : event === 'REQUEST_CHANGES'
         ? 'CHANGES_REQUESTED'
         : 'COMMENTED';
-  const dup = reviews.find(
-    (r) =>
-      r.state === expectedState &&
-      r.commit_id === commitSha &&
-      r.body?.includes(marker)
-  );
-  if (dup) return;
+  const dup = [...reviews]
+    .reverse()
+    .find(
+      (r) =>
+        r.state === expectedState &&
+        r.commit_id === commitSha &&
+        r.body?.includes(marker)
+    );
+  if (dup) {
+    if (dup.body === body) return;
+    const upd = await ghWrite(
+      'PUT',
+      `repos/${repo}/pulls/${prNumber}/reviews/${dup.id}`,
+      { body },
+      token
+    );
+    if (upd.ok) return;
+    await ghWrite(
+      'PUT',
+      `repos/${repo}/pulls/${prNumber}/reviews/${dup.id}/dismissals`,
+      { message: 'Superseded by updated review.' },
+      token
+    ).catch(() => undefined);
+  }
 
   const res = await ghWrite(
     'POST',

@@ -18,7 +18,7 @@ export async function ghApi<T>(path: string, token: string): Promise<T> {
 }
 
 export async function ghWrite(
-  method: 'PATCH' | 'POST',
+  method: 'PATCH' | 'POST' | 'PUT',
   path: string,
   body: Record<string, unknown>,
   token: string
