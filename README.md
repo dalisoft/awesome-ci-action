@@ -84,13 +84,10 @@ jobs:
         email: bot@dalisoft.dev
         on_behalf_of: Dav
     secrets:
-      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
       LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-      FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
-      REVIEWER_GPG_KEY: ${{ secrets.REVIEWER_GPG_KEY }}
-      REVIEWER_GPG_PASSPHRASE: ${{ secrets.REVIEWER_GPG_PASSPHRASE }}
       REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+      FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
 ```
 
 ### 2. Add `.github/awesome-audit.yml` to your awesome repo
@@ -160,15 +157,15 @@ Ready-to-use configs for `awesome-hosting`, `awesome-ai-coding`, `awesome-cms`, 
 
 ### Secrets (`secrets:`)
 
-| Secret                    | Required    | Description                                                                        |
-|---------------------------|-------------|------------------------------------------------------------------------------------|
-| `LLM_BASE_URL`            | Recommended | Neon AI Gateway or any OpenAI-compatible gateway URL                               |
-| `LLM_API_KEY`             | Recommended | API key for `LLM_BASE_URL`                                                         |
-| `REVIEWER_TOKEN`          | Optional    | Fine-grained PAT (`Pull requests: R/W`, `Issues: R/W`, `Contents: R`) for reviews  |
-| `FIRECRAWL_API_KEY`       | Optional    | Enables JS rendering + screenshots (falls back to clean HTML→Markdown if omitted)  |
-| `DATABASE_URL`            | Optional    | Optional Neon Postgres URL for `url_cache`, `pr_audits` telemetry, and `calibrate` |
-| `REVIEWER_GPG_KEY`        | Optional    | Armored GPG private key for signed bot commits                                     |
-| `REVIEWER_GPG_PASSPHRASE` | Optional    | Passphrase for `REVIEWER_GPG_KEY`                                                  |
+| Secret                    | Required               | Description                                                                                                                            |
+|---------------------------|------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `LLM_BASE_URL`            | Required (for AI)      | Neon AI Gateway or any OpenAI-compatible gateway URL                                                                                   |
+| `LLM_API_KEY`             | Required (for AI)      | API key for `LLM_BASE_URL`                                                                                                             |
+| `REVIEWER_TOKEN`          | Required (own account) | Fine-grained PAT (`Pull requests: R/W`, `Issues: R/W`, `Contents: R`); falls back to `GITHUB_TOKEN` (`github-actions[bot]`) if omitted |
+| `FIRECRAWL_API_KEY`       | Optional               | Enables JS rendering + screenshots (falls back to clean HTML→Markdown if omitted)                                                      |
+| `DATABASE_URL`            | Optional               | Not needed by default; optional Neon Postgres URL for `url_cache` / `calibrate`                                                        |
+| `REVIEWER_GPG_KEY`        | Optional               | Armored GPG private key for signed bot commits                                                                                         |
+| `REVIEWER_GPG_PASSPHRASE` | Optional               | Passphrase for `REVIEWER_GPG_KEY`                                                                                                      |
 
 ## Optional Neon Postgres & Shadow Calibration
 
