@@ -200,7 +200,9 @@ describe('config loader & verdict logic', () => {
       predictedSection: 'VPS',
       reasons: [],
       reviewComment: 'Hey @alice, thank you for signing your commits!',
-      safeToAutoMerge: true
+      reviewEvent: 'APPROVE',
+      safeToAutoMerge: true,
+      shadowMode: false
     });
     expect(body).toContain('Hey @alice, thank you for signing your commits!');
     expect(body).toContain(

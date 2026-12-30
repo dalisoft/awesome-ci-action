@@ -139,6 +139,7 @@ async function main() {
         notes,
         reasons
       });
+    const reviewEvent = resolveReviewEvent(looksGood, verdict, findings);
     const vlmLine = vlm
       ? `${vlm.pricing_model.replace('_', ' ')} · Free tier: ${vlm.has_free_tier ? 'yes' : 'no'} · Open source: ${vlm.is_open_source ? 'yes' : 'no'} · UI: ${vlm.ui_quality}`
       : undefined;
@@ -161,7 +162,6 @@ async function main() {
       fitScore,
       hardBlockers,
       httpStatus,
-      looksGood,
       marker: MARKER,
       notes,
       onBehalfOf: cfg.reviewer.on_behalf_of,
@@ -178,7 +178,9 @@ async function main() {
       predictedSection,
       reasons,
       reviewComment: vlm?.review_comment,
+      reviewEvent,
       safeToAutoMerge,
+      shadowMode,
       starred,
       suggestedRow,
       suggestedStatusBadge,
@@ -186,7 +188,6 @@ async function main() {
       vlmSummary: vlm?.summary
     });
 
-    const reviewEvent = resolveReviewEvent(looksGood, verdict, findings);
     await postPrReview(
       repo,
       prNumber,

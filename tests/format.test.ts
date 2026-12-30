@@ -76,7 +76,9 @@ describe('formatAuditBody', () => {
       predictedSection: 'VPS',
       reasons: [],
       reviewComment: 'LGTM!',
-      safeToAutoMerge: false
+      reviewEvent: 'APPROVE',
+      safeToAutoMerge: false,
+      shadowMode: true
     });
     const lines = body.split('\n');
     expect(lines[0]).toBe('<!-- awesome-audit-report -->');
@@ -95,22 +97,46 @@ describe('formatAuditBody', () => {
       fitScore: 0.96,
       hardBlockers: [],
       httpStatus: 200,
-      looksGood: true,
       marker: '<!-- m -->',
       notes: ['Promo is $10/m; the standard $20/m is listed correctly.'],
       payload: {},
       predictedSection: 'SaaS',
       reasons: [],
+      reviewEvent: 'APPROVE',
       safeToAutoMerge: false,
+      shadowMode: true,
       starred: true,
       vlmSummary: 'An AI app builder.'
     });
     expect(body).toContain('`SaaS`\n\n| Check | Result |');
     expect(body).toContain('| Section | ✅ SaaS |\n\n**Notes:**\n\n- ℹ️ Promo');
-    expect(body).toContain('A maintainer will merge this PR.');
+    expect(body).toContain(
+      '</details>\n\n_Looks good. A maintainer will merge this PR._'
+    );
     expect(body).toContain('| Starred | ✅ @alice starred this repo |');
     expect(body).not.toContain('Needs attention');
     expect(body).not.toContain('UNSAFE_ALLOW_AUTO_MERGE');
+  });
+
+  test('shows the review-only line below details', () => {
+    const body = formatAuditBody({
+      alive: true,
+      badge: '🟡 NEEDS REVIEW',
+      fitScore: 0.8,
+      hardBlockers: [],
+      httpStatus: 200,
+      marker: '<!-- m -->',
+      payload: {},
+      predictedSection: '',
+      reasons: ['AI-review decision: Category mismatch, belongs under PaaS.'],
+      reviewEvent: 'REQUEST_CHANGES',
+      safeToAutoMerge: false,
+      shadowMode: true
+    });
+    expect(body).toContain(
+      '</details>\n\n_Review-only mode. See requested changes above._'
+    );
+    expect(body).toContain('- ⚠️ AI-review decision: Category mismatch');
   });
 
   test('omits the Notes heading when there are no notes', () => {
@@ -125,7 +151,9 @@ describe('formatAuditBody', () => {
       payload: {},
       predictedSection: '',
       reasons: [],
-      safeToAutoMerge: false
+      reviewEvent: 'APPROVE',
+      safeToAutoMerge: false,
+      shadowMode: true
     });
     expect(body).not.toContain('Notes:');
     expect(body).not.toContain('Starred');

@@ -1,3 +1,4 @@
+import type { ReviewEvent } from './comments.ts';
 import { formatOnBehalfOfNote } from './format.ts';
 
 export interface AuditReportInput {
@@ -8,7 +9,6 @@ export interface AuditReportInput {
   fitScore: number | null;
   hardBlockers: string[];
   httpStatus: number;
-  looksGood?: boolean;
   marker: string;
   notes?: string[];
   onBehalfOf?: string;
@@ -17,7 +17,9 @@ export interface AuditReportInput {
   predictedSection: string;
   reasons: string[];
   reviewComment?: string;
+  reviewEvent: ReviewEvent;
   safeToAutoMerge: boolean;
+  shadowMode: boolean;
   starred?: boolean;
   suggestedRow?: string | null;
   suggestedStatusBadge?: string | null;
@@ -28,6 +30,21 @@ export interface AuditReportInput {
 function bullets(title: string, icon: string, items?: string[]): string {
   if (!items?.length) return '';
   return `**${title}:**\n\n${items.map((x) => `- ${icon} ${x}`).join('\n')}`;
+}
+
+function statusLine(input: AuditReportInput): string {
+  if (input.safeToAutoMerge) {
+    return '_Approved. All gates passed, auto-merging._';
+  }
+  if (input.reviewEvent === 'APPROVE') {
+    return '_Looks good. A maintainer will merge this PR._';
+  }
+  if (input.reviewEvent === 'COMMENT') {
+    return '_Waiting for maintainer review._';
+  }
+  return input.shadowMode
+    ? '_Review-only mode. See requested changes above._'
+    : '_See requested changes above._';
 }
 
 export function formatAuditBody(input: AuditReportInput): string {
@@ -59,12 +76,7 @@ export function formatAuditBody(input: AuditReportInput): string {
     bullets('Blockers', '❌', input.hardBlockers),
     bullets('Needs attention', '⚠️', input.reasons),
     bullets('Notes', 'ℹ️', input.notes),
-    input.vlmSummary ? `> ${input.vlmSummary}` : '',
-    input.safeToAutoMerge
-      ? '_Approved. All gates passed, auto-merging._'
-      : input.looksGood
-        ? '_Looks good. A maintainer will merge this PR._'
-        : '_Waiting for maintainer review._'
+    input.vlmSummary ? `> ${input.vlmSummary}` : ''
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -83,6 +95,8 @@ export function formatAuditBody(input: AuditReportInput): string {
         ]
       : []),
     `<details><summary>🤖 Audit details — ${input.badge}</summary>\n\n${details}\n\n</details>`,
+    '',
+    statusLine(input),
     `<!-- awesome-audit:${JSON.stringify(input.payload)} -->`
   ].join('\n');
 }
