@@ -168,9 +168,19 @@ async function main() {
       onBehalfOf: cfg.reviewer.on_behalf_of,
       onBehalfOfUrl: cfg.reviewer.url
     });
-    await postRequestChanges(repo, prNumber, commitSha, MARKER, body, token);
+    const posted = await postRequestChanges(
+      repo,
+      prNumber,
+      commitSha,
+      MARKER,
+      body,
+      token
+    );
     if (closeReason) await closePr(repo, prNumber, token);
-    process.exit(1);
+    // The review blocks the merge, so CI only fails when it could not be posted.
+    if (!posted) throw new Error('Could not post the REQUEST_CHANGES review');
+    console.log('[preflight] Changes requested.');
+    return;
   }
   console.log(`[preflight] All ${checks.length} checks passed.`);
 }

@@ -32,7 +32,7 @@ Keep folders alphabetically sorted and modules small and single-responsibility:
    - PR head (`./pr`) is checked out with `persist-credentials: false` and treated strictly as plain data (`README.md`). Never execute any file from `./pr`.
    - Never interpolate untrusted PR fields (`title`, `body`, `head.ref`) directly inside `run:` shell commands — always pass via `env:`.
    - Never reference `secrets.*` inside job-level `if:` expressions (GitHub Actions rejects the workflow at parse time); check empty env vars inside the step instead.
-3. **Zero-token pre-flight short-circuit:** `preflight` MUST run without `DATABASE_URL`, `FIRECRAWL_API_KEY`, or `LLM_API_KEY`. If any deterministic check fails, post `REQUEST_CHANGES` and exit non-zero so `product-audit` never executes.
+3. **Zero-token pre-flight short-circuit:** `preflight` MUST run without `DATABASE_URL`, `FIRECRAWL_API_KEY`, or `LLM_API_KEY`. If any deterministic check fails, post `REQUEST_CHANGES` and set `passed=false` so `product-audit` and auto-merge never execute. CI stays green because the review blocks the merge (branch protection MUST require an approving review); exit non-zero only when the review could not be posted.
 4. **Prompt injection defense:** Keep scraped webpage text inside `<untrusted_webpage>` tags, validate VLM JSON strictly, and never let LLM output bypass deterministic gates (`allowed_files`, `signed_commits`, `account_age`, `project_age`, `dedup`, `UNSAFE_ALLOW_AUTO_MERGE === '1'`).
 5. **Authorized skip:** Always skip `preflight` and `product-audit` for `authorized_access` (`dalisoft`, `dependabot[bot]`).
 

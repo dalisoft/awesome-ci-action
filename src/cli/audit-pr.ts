@@ -188,7 +188,7 @@ async function main() {
       vlmSummary: vlm?.summary
     });
 
-    await postPrReview(
+    const posted = await postPrReview(
       repo,
       prNumber,
       commitSha,
@@ -221,6 +221,9 @@ async function main() {
       });
     }
 
+    if (!posted && reviewEvent === 'REQUEST_CHANGES') {
+      throw new Error('Could not post the REQUEST_CHANGES review');
+    }
     setOutput('verdict', verdict);
     setOutput('safe_to_automerge', String(safeToAutoMerge));
     setOutput('fit_score', String(fitScore ?? 0));

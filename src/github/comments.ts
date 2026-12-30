@@ -75,6 +75,7 @@ export async function upsertPrComment(
   if (!res.ok) console.warn(`[warn] PR comment HTTP ${res.status}`);
 }
 
+/** Resolves to false when no formal review was posted (comment fallback). */
 export async function postPrReview(
   repo: string,
   prNumber: number,
@@ -83,7 +84,7 @@ export async function postPrReview(
   marker: string,
   body: string,
   token: string
-): Promise<void> {
+): Promise<boolean> {
   const reviews = await ghApi<
     Array<{ body?: string; commit_id?: string; id: number; state?: string }>
   >(`repos/${repo}/pulls/${prNumber}/reviews?per_page=100`, token).catch(
@@ -104,14 +105,14 @@ export async function postPrReview(
         r.body?.includes(marker)
     );
   if (dup) {
-    if (dup.body === body) return;
+    if (dup.body === body) return true;
     const upd = await ghWrite(
       'PUT',
       `repos/${repo}/pulls/${prNumber}/reviews/${dup.id}`,
       { body },
       token
     );
-    if (upd.ok) return;
+    if (upd.ok) return true;
     await ghWrite(
       'PUT',
       `repos/${repo}/pulls/${prNumber}/reviews/${dup.id}/dismissals`,
@@ -129,6 +130,7 @@ export async function postPrReview(
   if (!res.ok) {
     await upsertPrComment(repo, prNumber, marker, body, token);
   }
+  return res.ok;
 }
 
 export async function postRequestChanges(
@@ -138,8 +140,8 @@ export async function postRequestChanges(
   marker: string,
   body: string,
   token: string
-): Promise<void> {
-  await postPrReview(
+): Promise<boolean> {
+  return postPrReview(
     repo,
     prNumber,
     commitSha,
