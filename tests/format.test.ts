@@ -4,7 +4,8 @@ import {
   extractStatusLegend,
   normalizeSuggestedBadge
 } from '../src/checks/status.ts';
-import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
+import { formatPreflightBody } from '../src/github/format.ts';
+import { formatAuditBody } from '../src/github/format-audit.ts';
 
 describe('formatPreflightBody', () => {
   test('places [!NOTE] on_behalf_of banner at the top', () => {
@@ -88,6 +89,7 @@ describe('formatAuditBody', () => {
   test('separates blocks from the table and hides internal config', () => {
     const body = formatAuditBody({
       alive: true,
+      author: 'alice',
       badge: '🟢 Looks good',
       entry: { section: 'SaaS', title: 'Acme', url: 'https://acme.dev' },
       fitScore: 0.96,
@@ -100,11 +102,13 @@ describe('formatAuditBody', () => {
       predictedSection: 'SaaS',
       reasons: [],
       safeToAutoMerge: false,
+      starred: true,
       vlmSummary: 'An AI app builder.'
     });
     expect(body).toContain('`SaaS`\n\n| Check | Result |');
     expect(body).toContain('| Section | ✅ SaaS |\n\n**Notes:**\n\n- ℹ️ Promo');
     expect(body).toContain('Waiting for maintainer approval.');
+    expect(body).toContain('| Starred | ✅ @alice starred this repo |');
     expect(body).not.toContain('Needs attention');
     expect(body).not.toContain('UNSAFE_ALLOW_AUTO_MERGE');
   });
@@ -124,6 +128,7 @@ describe('formatAuditBody', () => {
       safeToAutoMerge: false
     });
     expect(body).not.toContain('Notes:');
+    expect(body).not.toContain('Starred');
   });
 
   test('extracts Status legend, rejects ✅, and applies suggested status badge', () => {

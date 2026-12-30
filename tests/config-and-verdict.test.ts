@@ -4,7 +4,8 @@ import { evaluateVlmChecks } from '../src/checks/entry.ts';
 import { isSkippedAuthor } from '../src/cli/env.ts';
 import { DEFAULT_CONFIG } from '../src/config/defaults.ts';
 import { loadConfig } from '../src/config/load.ts';
-import { formatAuditBody, formatPreflightBody } from '../src/github/format.ts';
+import { formatPreflightBody } from '../src/github/format.ts';
+import { formatAuditBody } from '../src/github/format-audit.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
 import { resolveVerdict, scoreEntry } from '../src/providers/score.ts';
 

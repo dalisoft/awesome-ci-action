@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
+import { checkAuthorStarredRepo } from '../checks/account.ts';
 import { diffChangedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { evaluateVlmChecks } from '../checks/entry.ts';
 import { buildLocalIndex } from '../checks/local-index.ts';
@@ -13,7 +14,7 @@ import { recordPrAudit } from '../db/audits.ts';
 import { connectDb } from '../db/client.ts';
 import { checkDedup } from '../db/dedup.ts';
 import { getPreviousAuditState, postPrReview } from '../github/comments.ts';
-import { formatAuditBody } from '../github/format.ts';
+import { formatAuditBody } from '../github/format-audit.ts';
 import { inspectEntryWithCache } from '../providers/inspect-cached.ts';
 import { resolveVerdict, scoreEntry } from '../providers/score.ts';
 import type { VlmAuditResult } from '../providers/vision.ts';
@@ -67,7 +68,12 @@ async function main() {
     let fitScore: number | null = null;
     let predictedSection = '';
 
-    const prev = await getPreviousAuditState(repo, prNumber, token);
+    const [prev, starred] = await Promise.all([
+      getPreviousAuditState(repo, prNumber, token),
+      cfg.require_starred
+        ? checkAuthorStarredRepo(author, repo, token)
+        : undefined
+    ]);
     const resolvedItems = [...prev.prevFailedChecks, ...prev.prevReasons];
 
     if (entry) {
@@ -139,6 +145,7 @@ async function main() {
 
     const body = formatAuditBody({
       alive,
+      author,
       badge,
       entry,
       fitScore,
@@ -162,6 +169,7 @@ async function main() {
       reasons,
       reviewComment: vlm?.review_comment,
       safeToAutoMerge,
+      starred,
       suggestedRow,
       suggestedStatusBadge,
       vlmLine,
@@ -187,7 +195,7 @@ async function main() {
       await recordPrAudit(sql, {
         accountAgeDays: null,
         author,
-        authorStarred: true,
+        authorStarred: starred ?? null,
         autoMerged: safeToAutoMerge,
         commitSha,
         decisionScore: null,
