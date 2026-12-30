@@ -117,7 +117,7 @@ async function main() {
   if (cfg.require_starred) {
     checks.push({
       detail: starred ? 'Starred ⭐' : 'Not starred yet',
-      fixHint: `Star [${repo}](https://github.com/${repo}) and re-run.`,
+      fixHint: `We'd love your support! Please star [${repo}](https://github.com/${repo}) so we can continue reviewing and merging this PR, then re-run the check.`,
       id: 'starred_repo',
       label: `Starred \`${repo}\``,
       ok: starred
