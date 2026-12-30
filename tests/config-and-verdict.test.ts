@@ -7,7 +7,11 @@ import { loadConfig } from '../src/config/load.ts';
 import { formatPreflightBody } from '../src/github/format.ts';
 import { formatAuditBody } from '../src/github/format-audit.ts';
 import { sanitizeText } from '../src/providers/llm.ts';
-import { resolveVerdict, scoreEntry } from '../src/providers/score.ts';
+import {
+  resolveReviewEvent,
+  resolveVerdict,
+  scoreEntry
+} from '../src/providers/score.ts';
 
 describe('config loader & verdict logic', () => {
   test('loads YAML config with reviewer and pr objects', () => {
@@ -62,7 +66,7 @@ describe('config loader & verdict logic', () => {
     expect(blocked.safeToAutoMerge).toBe(false);
   });
 
-  test('notes keep the looks-good badge but block auto-merge', () => {
+  test('notes still allow approval but block auto-merge', () => {
     const out = resolveVerdict(
       { ...DEFAULT_CONFIG, auto_merge: true },
       {
@@ -76,7 +80,22 @@ describe('config loader & verdict logic', () => {
     );
     expect(out.badge).toBe('🟢 Looks good');
     expect(out.verdict).toBe('NEEDS_REVIEW');
+    expect(resolveReviewEvent(out.looksGood, out.verdict, ['note'])).toBe(
+      'APPROVE'
+    );
     expect(out.safeToAutoMerge).toBe(false);
+  });
+
+  test('a missing star requests changes and never merges', () => {
+    const reasons = ['Please star the repo.'];
+    const out = resolveVerdict(
+      { ...DEFAULT_CONFIG, auto_merge: true },
+      { addedCount: 1, alive: true, fitScore: 0.96, hardBlockers: [], reasons }
+    );
+    expect(out.safeToAutoMerge).toBe(false);
+    expect(resolveReviewEvent(out.looksGood, out.verdict, reasons)).toBe(
+      'REQUEST_CHANGES'
+    );
   });
 
   test('sanitizes control characters safely', () => {

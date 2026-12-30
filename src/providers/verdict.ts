@@ -1,4 +1,5 @@
 import type { AuditConfig } from '../config/defaults.ts';
+import type { ReviewEvent } from '../github/comments.ts';
 
 export function resolveVerdict(
   cfg: AuditConfig,
@@ -27,7 +28,7 @@ export function resolveVerdict(
     opts.fitScore != null &&
     opts.fitScore >= cfg.auto_merge_min_score &&
     opts.alive;
-  // Notes keep the "looks good" badge but still require a maintainer.
+  // Notes still allow approval, but a maintainer has to merge.
   const verdict = rejected
     ? 'REJECT'
     : looksGood && !opts.notes?.length
@@ -43,4 +44,16 @@ export function resolveVerdict(
         ? '🟢 Looks good'
         : '🟡 NEEDS REVIEW';
   return { badge, looksGood, safeToAutoMerge, shadowMode, verdict };
+}
+
+/** Approving never merges: only `safeToAutoMerge` does. */
+export function resolveReviewEvent(
+  looksGood: boolean,
+  verdict: 'AUTO_MERGE' | 'NEEDS_REVIEW' | 'REJECT',
+  findings: string[]
+): ReviewEvent {
+  if (looksGood) return 'APPROVE';
+  return verdict === 'REJECT' || findings.length > 0
+    ? 'REQUEST_CHANGES'
+    : 'COMMENT';
 }

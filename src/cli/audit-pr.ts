@@ -16,7 +16,11 @@ import { checkDedup } from '../db/dedup.ts';
 import { getPreviousAuditState, postPrReview } from '../github/comments.ts';
 import { formatAuditBody } from '../github/format-audit.ts';
 import { inspectEntryWithCache } from '../providers/inspect-cached.ts';
-import { resolveVerdict, scoreEntry } from '../providers/score.ts';
+import {
+  resolveReviewEvent,
+  resolveVerdict,
+  scoreEntry
+} from '../providers/score.ts';
 import type { VlmAuditResult } from '../providers/vision.ts';
 import { arg, getGhToken, isSkippedAuthor, setOutput } from './env.ts';
 
@@ -117,7 +121,13 @@ async function main() {
       if (scored.sectionNote) reasons.push(scored.sectionNote);
     }
 
-    // Notes read as informational but still hold the PR for a maintainer.
+    if (starred === false) {
+      reasons.push(
+        `We'd love your support! Please star [${repo}](https://github.com/${repo}) so we can continue reviewing and merging this PR.`
+      );
+    }
+
+    // Notes do not block approval, but they do prevent auto-merge.
     const notes = vlm?.notes ?? [];
     const findings = [...reasons, ...notes];
     const { badge, looksGood, safeToAutoMerge, shadowMode, verdict } =
@@ -176,12 +186,7 @@ async function main() {
       vlmSummary: vlm?.summary
     });
 
-    const reviewEvent =
-      verdict === 'AUTO_MERGE'
-        ? 'APPROVE'
-        : verdict === 'REJECT' || findings.length > 0
-          ? 'REQUEST_CHANGES'
-          : 'COMMENT';
+    const reviewEvent = resolveReviewEvent(looksGood, verdict, findings);
     await postPrReview(
       repo,
       prNumber,

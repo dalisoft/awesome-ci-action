@@ -63,7 +63,7 @@ export function formatAuditBody(input: AuditReportInput): string {
     input.safeToAutoMerge
       ? '_Approved. All gates passed, auto-merging._'
       : input.looksGood
-        ? '_Looks good. Waiting for maintainer approval._'
+        ? '_Looks good. A maintainer will merge this PR._'
         : '_Waiting for maintainer review._'
   ]
     .filter(Boolean)

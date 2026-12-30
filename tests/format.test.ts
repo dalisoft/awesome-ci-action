@@ -107,7 +107,7 @@ describe('formatAuditBody', () => {
     });
     expect(body).toContain('`SaaS`\n\n| Check | Result |');
     expect(body).toContain('| Section | ✅ SaaS |\n\n**Notes:**\n\n- ℹ️ Promo');
-    expect(body).toContain('Waiting for maintainer approval.');
+    expect(body).toContain('A maintainer will merge this PR.');
     expect(body).toContain('| Starred | ✅ @alice starred this repo |');
     expect(body).not.toContain('Needs attention');
     expect(body).not.toContain('UNSAFE_ALLOW_AUTO_MERGE');

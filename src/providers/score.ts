@@ -2,7 +2,7 @@ import type { ParsedEntry } from '../checks/diff.ts';
 import type { LocalIndex } from '../checks/local-index.ts';
 import type { VlmAuditResult } from './vision.ts';
 
-export { resolveVerdict } from './verdict.ts';
+export { resolveReviewEvent, resolveVerdict } from './verdict.ts';
 
 export interface ScoreOutcome {
   fitScore: number | null;
