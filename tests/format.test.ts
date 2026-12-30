@@ -75,8 +75,7 @@ describe('formatAuditBody', () => {
       predictedSection: 'VPS',
       reasons: [],
       reviewComment: 'LGTM!',
-      safeToAutoMerge: false,
-      shadowMode: true
+      safeToAutoMerge: false
     });
     const lines = body.split('\n');
     expect(lines[0]).toBe('<!-- awesome-audit-report -->');
@@ -84,6 +83,47 @@ describe('formatAuditBody', () => {
     expect(lines[2]).toBe('> This review was made on behalf of **Dav**.');
     expect(lines[3]).toBe('');
     expect(lines[4]).toBe('LGTM!');
+  });
+
+  test('separates blocks from the table and hides internal config', () => {
+    const body = formatAuditBody({
+      alive: true,
+      badge: '🟢 Looks good',
+      entry: { section: 'SaaS', title: 'Acme', url: 'https://acme.dev' },
+      fitScore: 0.96,
+      hardBlockers: [],
+      httpStatus: 200,
+      looksGood: true,
+      marker: '<!-- m -->',
+      notes: ['Promo is $10/m; the standard $20/m is listed correctly.'],
+      payload: {},
+      predictedSection: 'SaaS',
+      reasons: [],
+      safeToAutoMerge: false,
+      vlmSummary: 'An AI app builder.'
+    });
+    expect(body).toContain('`SaaS`\n\n| Check | Result |');
+    expect(body).toContain('| Section | ✅ SaaS |\n\n**Notes:**\n\n- ℹ️ Promo');
+    expect(body).toContain('Waiting for maintainer approval.');
+    expect(body).not.toContain('Needs attention');
+    expect(body).not.toContain('UNSAFE_ALLOW_AUTO_MERGE');
+  });
+
+  test('omits the Notes heading when there are no notes', () => {
+    const body = formatAuditBody({
+      alive: true,
+      badge: '🟢 Looks good',
+      fitScore: 0.96,
+      hardBlockers: [],
+      httpStatus: 200,
+      marker: '<!-- m -->',
+      notes: [],
+      payload: {},
+      predictedSection: '',
+      reasons: [],
+      safeToAutoMerge: false
+    });
+    expect(body).not.toContain('Notes:');
   });
 
   test('extracts Status legend, rejects ✅, and applies suggested status badge', () => {

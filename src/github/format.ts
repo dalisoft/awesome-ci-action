@@ -73,7 +73,9 @@ export interface AuditReportInput {
   fitScore: number | null;
   hardBlockers: string[];
   httpStatus: number;
+  looksGood?: boolean;
   marker: string;
+  notes?: string[];
   onBehalfOf?: string;
   onBehalfOfUrl?: string;
   payload: Record<string, unknown>;
@@ -81,47 +83,52 @@ export interface AuditReportInput {
   reasons: string[];
   reviewComment?: string;
   safeToAutoMerge: boolean;
-  shadowMode: boolean;
   suggestedRow?: string | null;
   suggestedStatusBadge?: string | null;
   vlmSummary?: string;
   vlmLine?: string;
 }
 
+function bullets(title: string, icon: string, items?: string[]): string {
+  if (!items?.length) return '';
+  return `**${title}:**\n\n${items.map((x) => `- ${icon} ${x}`).join('\n')}`;
+}
+
 export function formatAuditBody(input: AuditReportInput): string {
   const { entry, fitScore } = input;
+  const sectionMatches =
+    entry?.section.toLowerCase() === input.predictedSection.toLowerCase();
+  const table = [
+    '| Check | Result |',
+    '|---|---|',
+    `| Site status | ${input.alive ? '✅ Alive' : '❌ Unreachable'} (HTTP ${input.httpStatus}) |`,
+    input.vlmLine ? `| Product | ${input.vlmLine} |` : '',
+    `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** |`,
+    input.suggestedStatusBadge
+      ? `| Suggested status | ${input.suggestedStatusBadge} |`
+      : '',
+    entry && input.predictedSection
+      ? `| Section | ${sectionMatches ? `✅ ${entry.section}` : `Submitted: ${entry.section} · Suggested: ${input.predictedSection}`} |`
+      : ''
+  ];
+  // Blank lines between blocks are required, or GFM merges them into the table.
   const details = [
     entry
       ? `**Submission:** [${entry.title}](${entry.url}) → \`${entry.section || '(none)'}\``
       : '**Submission:** _(none parsed)_',
-    '',
-    '| Check | Result |',
-    '|---|---|',
-    `| Site status | ${input.alive ? `✅ Alive (HTTP ${input.httpStatus})` : `❌ Unreachable (HTTP ${input.httpStatus})`} |`,
-    input.vlmLine ? `| Visual / Pricing | ${input.vlmLine} |` : '',
-    `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** |`,
-    input.suggestedStatusBadge
-      ? `| Suggested status | \`${input.suggestedStatusBadge}\` |`
-      : '',
-    input.predictedSection
-      ? `| Section match | Submitted: \`${entry?.section}\` · Suggested: \`${input.predictedSection}\` |`
-      : '',
-    '',
-    input.hardBlockers.length
-      ? `**Blockers:**\n${input.hardBlockers.map((b) => `- ❌ ${b}`).join('\n')}\n`
-      : '',
-    input.reasons.length
-      ? `**Notes:**\n${input.reasons.map((r) => `- ⚠️ ${r}`).join('\n')}\n`
-      : '',
-    input.vlmSummary ? `> ${input.vlmSummary}\n` : '',
-    input.shadowMode
-      ? '_Shadow mode (`UNSAFE_ALLOW_AUTO_MERGE != 1`)._'
-      : input.safeToAutoMerge
-        ? '_Auto-merge enabled (`UNSAFE_ALLOW_AUTO_MERGE=1`) and all gates passed._'
+    table.filter(Boolean).join('\n'),
+    bullets('Blockers', '❌', input.hardBlockers),
+    bullets('Needs attention', '⚠️', input.reasons),
+    bullets('Notes', 'ℹ️', input.notes),
+    input.vlmSummary ? `> ${input.vlmSummary}` : '',
+    input.safeToAutoMerge
+      ? '_Approved. All gates passed, auto-merging._'
+      : input.looksGood
+        ? '_Looks good. Waiting for maintainer approval._'
         : '_Waiting for maintainer review._'
   ]
-    .filter((l) => l !== '')
-    .join('\n');
+    .filter(Boolean)
+    .join('\n\n');
 
   return [
     input.marker,

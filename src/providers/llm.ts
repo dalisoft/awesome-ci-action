@@ -22,3 +22,11 @@ export function sanitizeText(s: string, maxLen: number): string {
   }
   return out.replace(/\s+/g, ' ').trim().slice(0, maxLen).toWellFormed();
 }
+
+export function toStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((x): x is string => typeof x === 'string')
+    .map((x) => sanitizeText(x, 400))
+    .filter(Boolean);
+}

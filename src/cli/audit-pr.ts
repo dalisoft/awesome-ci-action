@@ -111,12 +111,20 @@ async function main() {
       if (scored.sectionNote) reasons.push(scored.sectionNote);
     }
 
-    const { badge, safeToAutoMerge, shadowMode, verdict } = resolveVerdict(
-      cfg,
-      { addedCount: totalChanged, alive, fitScore, hardBlockers, reasons }
-    );
+    // Notes read as informational but still hold the PR for a maintainer.
+    const notes = vlm?.notes ?? [];
+    const findings = [...reasons, ...notes];
+    const { badge, looksGood, safeToAutoMerge, shadowMode, verdict } =
+      resolveVerdict(cfg, {
+        addedCount: totalChanged,
+        alive,
+        fitScore,
+        hardBlockers,
+        notes,
+        reasons
+      });
     const vlmLine = vlm
-      ? `\`${vlm.pricing_model}\` · freeTier=${vlm.has_free_tier} · OSS=${vlm.is_open_source} · UI=\`${vlm.ui_quality}\``
+      ? `${vlm.pricing_model.replace('_', ' ')} · Free tier: ${vlm.has_free_tier ? 'yes' : 'no'} · Open source: ${vlm.is_open_source ? 'yes' : 'no'} · UI: ${vlm.ui_quality}`
       : undefined;
 
     const rawBadge = !alive ? '⚠️' : vlm?.suggested_status_badge || null;
@@ -136,7 +144,9 @@ async function main() {
       fitScore,
       hardBlockers,
       httpStatus,
+      looksGood,
       marker: MARKER,
+      notes,
       onBehalfOf: cfg.reviewer.on_behalf_of,
       onBehalfOfUrl: cfg.reviewer.url,
       payload: {
@@ -152,7 +162,6 @@ async function main() {
       reasons,
       reviewComment: vlm?.review_comment,
       safeToAutoMerge,
-      shadowMode,
       suggestedRow,
       suggestedStatusBadge,
       vlmLine,
@@ -162,7 +171,7 @@ async function main() {
     const reviewEvent =
       verdict === 'AUTO_MERGE'
         ? 'APPROVE'
-        : verdict === 'REJECT' || reasons.length > 0
+        : verdict === 'REJECT' || findings.length > 0
           ? 'REQUEST_CHANGES'
           : 'COMMENT';
     await postPrReview(
@@ -187,7 +196,7 @@ async function main() {
         predictedSection,
         prNumber,
         projectAgeDays,
-        reasons: [...hardBlockers, ...reasons],
+        reasons: [...hardBlockers, ...findings],
         repo,
         shadowMode,
         targetSection: entry?.section || '',

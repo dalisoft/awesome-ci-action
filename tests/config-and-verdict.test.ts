@@ -34,6 +34,7 @@ describe('config loader & verdict logic', () => {
     });
     expect(out.verdict).toBe('AUTO_MERGE');
     expect(out.shadowMode).toBe(true);
+    expect(out.badge).toBe('🟢 Looks good');
     expect(out.safeToAutoMerge).toBe(false);
   });
 
@@ -47,6 +48,7 @@ describe('config loader & verdict logic', () => {
       reasons: []
     });
     expect(pass.safeToAutoMerge).toBe(true);
+    expect(pass.badge).toBe('🟢 Approved');
 
     const blocked = resolveVerdict(enabled, {
       addedCount: 1,
@@ -57,6 +59,23 @@ describe('config loader & verdict logic', () => {
     });
     expect(blocked.verdict).toBe('REJECT');
     expect(blocked.safeToAutoMerge).toBe(false);
+  });
+
+  test('notes keep the looks-good badge but block auto-merge', () => {
+    const out = resolveVerdict(
+      { ...DEFAULT_CONFIG, auto_merge: true },
+      {
+        addedCount: 1,
+        alive: true,
+        fitScore: 0.96,
+        hardBlockers: [],
+        notes: ['Promo price shown; standard price is listed.'],
+        reasons: []
+      }
+    );
+    expect(out.badge).toBe('🟢 Looks good');
+    expect(out.verdict).toBe('NEEDS_REVIEW');
+    expect(out.safeToAutoMerge).toBe(false);
   });
 
   test('sanitizes control characters safely', () => {
@@ -151,7 +170,7 @@ describe('config loader & verdict logic', () => {
 
     const body = formatAuditBody({
       alive: true,
-      badge: '🟢 AUTO-MERGE',
+      badge: '🟢 Approved',
       fitScore: 0.95,
       hardBlockers: [],
       httpStatus: 200,
@@ -161,8 +180,7 @@ describe('config loader & verdict logic', () => {
       predictedSection: 'VPS',
       reasons: [],
       reviewComment: 'Hey @alice, thank you for signing your commits!',
-      safeToAutoMerge: true,
-      shadowMode: false
+      safeToAutoMerge: true
     });
     expect(body).toContain('Hey @alice, thank you for signing your commits!');
     expect(body).toContain(

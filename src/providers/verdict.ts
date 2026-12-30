@@ -7,34 +7,40 @@ export function resolveVerdict(
     alive: boolean;
     fitScore: number | null;
     hardBlockers: string[];
+    notes?: string[];
     reasons: string[];
   }
 ): {
   badge: string;
+  looksGood: boolean;
   safeToAutoMerge: boolean;
   shadowMode: boolean;
   verdict: 'AUTO_MERGE' | 'NEEDS_REVIEW' | 'REJECT';
 } {
-  const verdict =
+  const rejected =
     opts.hardBlockers.length > 0 ||
-    (opts.fitScore != null && opts.fitScore < cfg.reject_max_score)
-      ? 'REJECT'
-      : opts.reasons.length === 0 &&
-          opts.addedCount === 1 &&
-          opts.fitScore != null &&
-          opts.fitScore >= cfg.auto_merge_min_score &&
-          opts.alive
-        ? 'AUTO_MERGE'
-        : 'NEEDS_REVIEW';
+    (opts.fitScore != null && opts.fitScore < cfg.reject_max_score);
+  const looksGood =
+    !rejected &&
+    opts.reasons.length === 0 &&
+    opts.addedCount === 1 &&
+    opts.fitScore != null &&
+    opts.fitScore >= cfg.auto_merge_min_score &&
+    opts.alive;
+  // Notes keep the "looks good" badge but still require a maintainer.
+  const verdict = rejected
+    ? 'REJECT'
+    : looksGood && !opts.notes?.length
+      ? 'AUTO_MERGE'
+      : 'NEEDS_REVIEW';
   const shadowMode = !cfg.auto_merge;
   const safeToAutoMerge = !shadowMode && verdict === 'AUTO_MERGE';
-  const badge =
-    verdict === 'AUTO_MERGE'
-      ? shadowMode
-        ? '🟢 WOULD AUTO-MERGE (shadow)'
-        : '🟢 AUTO-MERGE'
-      : verdict === 'REJECT'
-        ? '🔴 LIKELY REJECT'
+  const badge = rejected
+    ? '🔴 LIKELY REJECT'
+    : safeToAutoMerge
+      ? '🟢 Approved'
+      : looksGood
+        ? '🟢 Looks good'
         : '🟡 NEEDS REVIEW';
-  return { badge, safeToAutoMerge, shadowMode, verdict };
+  return { badge, looksGood, safeToAutoMerge, shadowMode, verdict };
 }

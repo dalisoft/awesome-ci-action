@@ -109,7 +109,7 @@ export function evaluateVlmChecks(
 ): string[] {
   const flags: string[] = [];
   if (vlm?.red_flags?.length) {
-    flags.push(`VLM flags: ${vlm.red_flags.join('; ')}`);
+    flags.push(...vlm.red_flags);
   }
   if (cfg.checks.require_english && vlm?.is_english === false) {
     flags.push('Website does not appear to have an English version.');
