@@ -131,5 +131,6 @@ describe('url-key & diff parser', () => {
     expect(added).toHaveLength(0);
     expect(updated).toHaveLength(1);
     expect(updated[0].title).toBe('Turso');
+    expect(updated[0].tableHeader).toBe('|Name|Minimal plan|');
   });
 });

@@ -31,6 +31,7 @@ export async function visionAudit(
     resolvedSinceLastReview?: string[];
     section: string;
     statusLegend?: string;
+    tableHeader?: string;
     title: string;
     url: string;
   },
@@ -74,6 +75,9 @@ export async function visionAudit(
     `Title: ${sanitizeText(entry.title, 120)}`,
     `URL: ${entry.url}`,
     `Section: ${sanitizeText(entry.section, 100)}`,
+    entry.tableHeader
+      ? `Table Header: ${sanitizeText(entry.tableHeader, 240)}`
+      : '',
     `PR Row/Desc: ${sanitizeText(entry.rawLine || entry.description, 320)}`,
     '</untrusted_submission>',
     '<untrusted_webpage>',

@@ -7,6 +7,7 @@ export interface ParsedEntry {
   pricingUrl?: string;
   rawLine: string;
   section: string;
+  tableHeader?: string;
   title: string;
   url: string;
   urlKey: string;
@@ -31,10 +32,13 @@ export function parseReadmeEntries(
 
   const stack: Array<{ level: number; title: string }> = [];
   const items: ParsedEntry[] = [];
+  let tableHeader = '';
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const h = line.match(/^(#{2,6})\s+(.+?)\s*$/);
     if (h) {
+      tableHeader = '';
       const level = h[1].length;
       const title = h[2]
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -43,6 +47,14 @@ export function parseReadmeEntries(
       while (stack.length && stack[stack.length - 1].level >= level)
         stack.pop();
       stack.push({ level, title });
+      continue;
+    }
+    if (
+      /^\s*\|/.test(line) &&
+      i + 1 < lines.length &&
+      /^\s*\|[\s:-]+\|/.test(lines[i + 1])
+    ) {
+      tableHeader = normalizeRow(line);
       continue;
     }
     const leaf = stack[stack.length - 1]?.title?.toLowerCase() || '';
@@ -87,7 +99,7 @@ export function parseReadmeEntries(
     }
 
     const row = parseTableRow(line, section, refs);
-    if (row) items.push(row);
+    if (row) items.push(tableHeader ? { ...row, tableHeader } : row);
   }
   return items;
 }
