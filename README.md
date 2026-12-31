@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: dalisoft/awesome-ci-action@v0.0.36
+      - uses: dalisoft/awesome-ci-action@v0.0.37
         with:
           config_path: .github/awesome-audit.yml
           auto_merge: ${{ vars.UNSAFE_ALLOW_AUTO_MERGE == '1' }}
