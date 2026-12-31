@@ -44,6 +44,10 @@ async function main() {
   }
   const sql = connectDb();
   const baseMd = readFileSync(arg('base-readme') || 'README.md', 'utf8');
+  const diffBaseMd = readFileSync(
+    arg('diff-base-readme') || arg('base-readme') || 'README.md',
+    'utf8'
+  );
   const headMd = readFileSync(arg('head-readme') || 'pr/README.md', 'utf8');
   const statusLegend = extractStatusLegend(baseMd);
   const localIndex = buildLocalIndex(
@@ -52,7 +56,7 @@ async function main() {
 
   try {
     const { added, updated } = diffChangedEntries(
-      baseMd,
+      diffBaseMd,
       headMd,
       cfg.ignored_sections
     );

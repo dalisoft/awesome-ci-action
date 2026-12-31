@@ -42,10 +42,19 @@ runs:
         GH_TOKEN: ${{ env.GITHUB_TOKEN }}
         GH_REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         mkdir -p pr
         gh api "repos/$GH_REPO/contents/README.md?ref=refs/pull/$PR_NUMBER/head" \
           -H "Accept: application/vnd.github.raw+json" > pr/README.md
+        MERGE_BASE=$(gh api "repos/$GH_REPO/compare/$PR_BASE_REF...$PR_HEAD_SHA" --jq '.merge_base_commit.sha' 2>/dev/null || true)
+        if [ -n "$MERGE_BASE" ]; then
+          gh api "repos/$GH_REPO/contents/README.md?ref=$MERGE_BASE" \
+            -H "Accept: application/vnd.github.raw+json" > pr/BASE_README.md || cp README.md pr/BASE_README.md
+        else
+          cp README.md pr/BASE_README.md
+        fi
 
     - name: Markdown lint (rumdl)
       id: lint
@@ -77,6 +86,7 @@ runs:
       run: |
         bun run "$ACTION_PATH/src/cli/preflight.ts" \
           --base-readme=README.md \
+          --diff-base-readme=pr/BASE_README.md \
           --head-readme=pr/README.md \
           --config="$CONFIG_PATH"
 
@@ -96,6 +106,7 @@ runs:
       run: |
         bun run "$ACTION_PATH/src/cli/audit-pr.ts" \
           --base-readme=README.md \
+          --diff-base-readme=pr/BASE_README.md \
           --head-readme=pr/README.md \
           --config="$CONFIG_PATH"
 
