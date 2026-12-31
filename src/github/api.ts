@@ -18,13 +18,13 @@ export async function ghApi<T>(path: string, token: string): Promise<T> {
 }
 
 export async function ghWrite(
-  method: 'PATCH' | 'POST' | 'PUT',
+  method: 'DELETE' | 'PATCH' | 'POST' | 'PUT',
   path: string,
   body: Record<string, unknown>,
   token: string
 ): Promise<Response> {
   return fetch(`https://api.github.com/${path.replace(/^\/+/, '')}`, {
-    body: JSON.stringify(body),
+    body: method === 'DELETE' ? undefined : JSON.stringify(body),
     headers: { ...GH_HEADERS(token), 'Content-Type': 'application/json' },
     method,
     signal: AbortSignal.timeout(15000)

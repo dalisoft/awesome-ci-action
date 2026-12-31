@@ -67,11 +67,17 @@ export async function upsertPrComment(
     `repos/${repo}/issues/${prNumber}/comments?per_page=100`,
     token
   );
-  const existing = comments.find((c) => c.body?.includes(marker));
-  const path = existing
-    ? `repos/${repo}/issues/comments/${existing.id}`
+  const last = comments[comments.length - 1];
+  const canEditLast = Boolean(last?.body?.includes(marker));
+  const path = canEditLast
+    ? `repos/${repo}/issues/comments/${last.id}`
     : `repos/${repo}/issues/${prNumber}/comments`;
-  const res = await ghWrite(existing ? 'PATCH' : 'POST', path, { body }, token);
+  const res = await ghWrite(
+    canEditLast ? 'PATCH' : 'POST',
+    path,
+    { body },
+    token
+  );
   if (!res.ok) console.warn(`[warn] PR comment HTTP ${res.status}`);
 }
 
@@ -85,26 +91,45 @@ export async function postPrReview(
   body: string,
   token: string
 ): Promise<boolean> {
-  const reviews = await ghApi<
-    Array<{ body?: string; commit_id?: string; id: number; state?: string }>
-  >(`repos/${repo}/pulls/${prNumber}/reviews?per_page=100`, token).catch(
-    () => []
-  );
+  const [reviews, comments] = await Promise.all([
+    ghApi<
+      Array<{
+        body?: string;
+        commit_id?: string;
+        id: number;
+        state?: string;
+        submitted_at?: string;
+      }>
+    >(`repos/${repo}/pulls/${prNumber}/reviews?per_page=100`, token).catch(
+      () => []
+    ),
+    ghApi<Array<{ created_at?: string }>>(
+      `repos/${repo}/issues/${prNumber}/comments?per_page=100`,
+      token
+    ).catch(() => [])
+  ]);
   const expectedState =
     event === 'APPROVE'
       ? 'APPROVED'
       : event === 'REQUEST_CHANGES'
         ? 'CHANGES_REQUESTED'
         : 'COMMENTED';
-  const dup = [...reviews]
+  const lastReview = [...reviews]
     .reverse()
-    .find(
-      (r) =>
-        r.state === expectedState &&
-        r.commit_id === commitSha &&
-        r.body?.includes(marker)
-    );
-  if (dup) {
+    .find((r) => r.state && r.state !== 'PENDING');
+  const dup =
+    lastReview &&
+    lastReview.state === expectedState &&
+    lastReview.commit_id === commitSha &&
+    lastReview.body?.includes(marker)
+      ? lastReview
+      : undefined;
+  const dupTime = dup?.submitted_at ? Date.parse(dup.submitted_at) : 0;
+  const hasNewerComment =
+    dupTime > 0 &&
+    comments.some((c) => c.created_at && Date.parse(c.created_at) > dupTime);
+
+  if (dup && !hasNewerComment) {
     if (dup.body === body) return true;
     const upd = await ghWrite(
       'PUT',
@@ -121,13 +146,49 @@ export async function postPrReview(
     ).catch(() => undefined);
   }
 
-  const res = await ghWrite(
+  const payload = { body, commit_id: commitSha || undefined, event };
+  let res = await ghWrite(
     'POST',
     `repos/${repo}/pulls/${prNumber}/reviews`,
-    { body, commit_id: commitSha || undefined, event },
+    payload,
     token
   );
+  if (!res.ok && res.status === 422) {
+    const pending = reviews.find((r) => r.state === 'PENDING');
+    if (pending) {
+      const pendingComments = await ghApi<unknown[]>(
+        `repos/${repo}/pulls/${prNumber}/reviews/${pending.id}/comments`,
+        token
+      ).catch(() => null);
+      const isEmpty =
+        !pending.body?.trim() &&
+        pendingComments !== null &&
+        pendingComments.length === 0;
+      const cleared = isEmpty
+        ? await ghWrite(
+            'DELETE',
+            `repos/${repo}/pulls/${prNumber}/reviews/${pending.id}`,
+            {},
+            token
+          )
+        : await ghWrite(
+            'POST',
+            `repos/${repo}/pulls/${prNumber}/reviews/${pending.id}/events`,
+            { event: 'COMMENT' },
+            token
+          );
+      if (cleared.ok) {
+        res = await ghWrite(
+          'POST',
+          `repos/${repo}/pulls/${prNumber}/reviews`,
+          payload,
+          token
+        );
+      }
+    }
+  }
   if (!res.ok) {
+    console.warn(`[warn] PR review POST HTTP ${res.status}`);
     await upsertPrComment(repo, prNumber, marker, body, token);
   }
   return res.ok;
