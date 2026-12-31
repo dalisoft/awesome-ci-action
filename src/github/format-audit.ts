@@ -7,14 +7,17 @@ export interface AuditReportInput {
   badge: string;
   entry?: { section: string; title: string; url: string };
   fitScore: number | null;
+  freePlan?: string;
   hardBlockers: string[];
   httpStatus: number;
   marker: string;
   notes?: string[];
   onBehalfOf?: string;
   onBehalfOfUrl?: string;
+  openSource?: boolean;
   payload: Record<string, unknown>;
   predictedSection: string;
+  pricingFound?: boolean;
   reasons: string[];
   reviewComment?: string;
   reviewEvent: ReviewEvent;
@@ -24,7 +27,6 @@ export interface AuditReportInput {
   suggestedRow?: string | null;
   suggestedStatusBadge?: string | null;
   vlmSummary?: string;
-  vlmLine?: string;
 }
 
 function bullets(title: string, icon: string, items?: string[]): string {
@@ -58,7 +60,13 @@ export function formatAuditBody(input: AuditReportInput): string {
     input.starred == null
       ? ''
       : `| Starred | ${input.starred ? `✅ @${input.author} starred this repo` : `⚠️ @${input.author} has not starred this repo`} |`,
-    input.vlmLine ? `| Product | ${input.vlmLine} |` : '',
+    input.freePlan ? `| Free plan | ${input.freePlan} |` : '',
+    input.openSource == null
+      ? ''
+      : `| Open Source | ${input.openSource ? 'Yes' : 'No'} |`,
+    input.pricingFound == null
+      ? ''
+      : `| Pricing | ${input.pricingFound ? 'Found' : 'Not found'} |`,
     `| Fit score | **${fitScore != null ? `${(fitScore * 100).toFixed(1)}%` : 'n/a'}** |`,
     input.suggestedStatusBadge
       ? `| Suggested status | ${input.suggestedStatusBadge} |`

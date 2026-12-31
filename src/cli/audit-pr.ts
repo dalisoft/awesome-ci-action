@@ -141,8 +141,16 @@ async function main() {
         reasons
       });
     const reviewEvent = resolveReviewEvent(looksGood, verdict, findings);
-    const vlmLine = vlm
-      ? `${vlm.pricing_model.replace('_', ' ')} · Free tier: ${vlm.has_free_tier ? 'yes' : 'no'} · Open source: ${vlm.is_open_source ? 'yes' : 'no'} · UI: ${vlm.ui_quality}`
+    const modelLabels: Record<VlmAuditResult['pricing_model'], string> = {
+      free_oss: 'Free OSS',
+      freemium: 'Freemium',
+      paid_only: 'Paid only',
+      unknown: '',
+      waitlist: 'Waitlist'
+    };
+    const modelLabel = vlm ? modelLabels[vlm.pricing_model] : '';
+    const freePlan = vlm
+      ? `${vlm.has_free_tier ? 'Yes' : 'No'}${modelLabel ? ` (${modelLabel})` : ''}`
       : undefined;
 
     const rawBadge = !alive ? '⚠️' : vlm?.suggested_status_badge || null;
@@ -161,12 +169,14 @@ async function main() {
       badge,
       entry,
       fitScore,
+      freePlan,
       hardBlockers,
       httpStatus,
       marker: MARKER,
       notes,
       onBehalfOf: cfg.reviewer.on_behalf_of,
       onBehalfOfUrl: cfg.reviewer.url,
+      openSource: vlm?.is_open_source,
       payload: {
         fit_score: fitScore,
         predicted_section: predictedSection,
@@ -177,6 +187,7 @@ async function main() {
         verdict
       },
       predictedSection,
+      pricingFound: vlm?.has_public_pricing,
       reasons,
       reviewComment: vlm?.review_comment,
       reviewEvent,
@@ -185,7 +196,6 @@ async function main() {
       starred,
       suggestedRow,
       suggestedStatusBadge,
-      vlmLine,
       vlmSummary: vlm?.summary
     });
 

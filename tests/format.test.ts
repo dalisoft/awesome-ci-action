@@ -95,12 +95,15 @@ describe('formatAuditBody', () => {
       badge: '🟢 Looks good',
       entry: { section: 'SaaS', title: 'Acme', url: 'https://acme.dev' },
       fitScore: 0.96,
+      freePlan: 'Yes (Freemium)',
       hardBlockers: [],
       httpStatus: 200,
       marker: '<!-- m -->',
       notes: ['Promo is $10/m; the standard $20/m is listed correctly.'],
+      openSource: false,
       payload: {},
       predictedSection: 'SaaS',
+      pricingFound: true,
       reasons: [],
       reviewEvent: 'APPROVE',
       safeToAutoMerge: false,
@@ -109,6 +112,9 @@ describe('formatAuditBody', () => {
       vlmSummary: 'An AI app builder.'
     });
     expect(body).toContain('`SaaS`\n\n| Check | Result |');
+    expect(body).toContain('| Free plan | Yes (Freemium) |');
+    expect(body).toContain('| Open Source | No |');
+    expect(body).toContain('| Pricing | Found |');
     expect(body).toContain('| Section | ✅ SaaS |\n\n**Notes:**\n\n- ℹ️ Promo');
     expect(body).toContain(
       '</details>\n\n_Looks good. A maintainer will merge this PR._'
