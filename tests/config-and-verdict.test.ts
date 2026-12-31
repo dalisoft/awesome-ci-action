@@ -199,6 +199,35 @@ describe('config loader & verdict logic', () => {
       }
     );
     expect(flags).toHaveLength(5);
+
+    const selfHostedFlags = evaluateVlmChecks(
+      hostingCfg,
+      {
+        description: 'Self-hosted | Your infrastructure',
+        host: 'coolify.io',
+        rawLine:
+          '| [Coolify](https://coolify.io) | Self-hosted | Your infrastructure |',
+        section: 'Containers',
+        title: 'Coolify',
+        url: 'https://coolify.io',
+        urlKey: 'coolify.io'
+      },
+      {
+        alive: true,
+        has_free_tier: true,
+        has_public_pricing: false,
+        is_english: true,
+        is_open_source: true,
+        is_real_product: true,
+        is_self_serve: false,
+        price_matches_table: false,
+        pricing_model: 'free_oss',
+        red_flags: [],
+        summary: 'Self-hosted PaaS',
+        ui_quality: 'high'
+      }
+    );
+    expect(selfHostedFlags).toHaveLength(0);
   });
 
   test('formats PR review comments with on_behalf_of signature and preflight payload', () => {

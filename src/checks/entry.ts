@@ -117,22 +117,28 @@ export function evaluateVlmChecks(
   const isDirectorySection = /^(aggregators|resources|tools)$/i.test(
     entry.section.split('>').pop()?.trim() || ''
   );
+  const isSelfHostedOrFreeOss =
+    vlm?.pricing_model === 'free_oss' ||
+    /\b(self[- ]?hosted|your\s+infrastructure|your\s+infra)\b/i.test(
+      `${entry.section} ${entry.rawLine} ${entry.description}`
+    );
+  const skipPricing = isDirectorySection || isSelfHostedOrFreeOss;
   if (
-    !isDirectorySection &&
+    !skipPricing &&
     cfg.checks.require_public_pricing &&
     vlm?.has_public_pricing === false
   ) {
     flags.push('No public pricing page found.');
   }
   if (
-    !isDirectorySection &&
+    !skipPricing &&
     cfg.checks.require_self_serve &&
     vlm?.is_self_serve === false
   ) {
     flags.push('Product requires sales contact/quota (not self-serve).');
   }
   if (
-    !isDirectorySection &&
+    !skipPricing &&
     cfg.checks.verify_pricing_table &&
     vlm?.price_matches_table === false
   ) {
