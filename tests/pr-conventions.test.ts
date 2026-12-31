@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildBranchUpToDateCheck,
+  buildSignedCommitsCheck,
   type PrCommit,
   validatePrConventions
 } from '../src/checks/pr.ts';
@@ -72,5 +73,34 @@ describe('pr conventional-commits validation', () => {
     const fresh = buildBranchUpToDateCheck(0, 'master', 'fail');
     expect(fresh?.ok).toBe(true);
     expect(fresh?.warn).toBe(false);
+  });
+
+  test('handles signed_commits modes (off, warn, fail) and drop titles', () => {
+    const unsigned: PrCommit[] = [
+      {
+        commit: { message: 'feat: x', verification: { verified: false } },
+        sha: '1'
+      }
+    ];
+    expect(buildSignedCommitsCheck(unsigned, 'off')).toBeNull();
+    const warn = buildSignedCommitsCheck(unsigned, 'warn');
+    expect(warn?.ok).toBe(true);
+    expect(warn?.warn).toBe(true);
+    const fail = buildSignedCommitsCheck(unsigned, 'fail');
+    expect(fail?.ok).toBe(false);
+    expect(fail?.warn).toBe(false);
+
+    const dropTitle = validatePrConventions(
+      {
+        branch: 'skip',
+        commits: 'skip',
+        presets: 'conventional-commits',
+        title: 'check'
+      },
+      'drop(vps): remove DeadHost',
+      'main',
+      []
+    );
+    expect(dropTitle[0]?.ok).toBe(true);
   });
 });

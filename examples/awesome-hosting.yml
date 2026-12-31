@@ -3,7 +3,7 @@ minimum_account_age: 60
 minimum_project_age: 45
 minimum_github_stars: 15
 require_starred: true
-signed_commits: true
+signed_commits: false
 auto_merge_min_score: 0.82
 reject_max_score: 0.36
 

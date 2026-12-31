@@ -129,8 +129,8 @@ export function loadConfig(configPath?: string): AuditConfig {
       ...(rev || {})
     },
     signed_commits:
-      envBool('INPUT_SIGNED_COMMITS') ??
-      file.signed_commits ??
+      parseUpToDateMode(process.env.INPUT_SIGNED_COMMITS) ??
+      parseUpToDateMode(file.signed_commits) ??
       DEFAULT_CONFIG.signed_commits
   };
 }

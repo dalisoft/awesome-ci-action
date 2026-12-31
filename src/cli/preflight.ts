@@ -4,6 +4,7 @@ import { checkAccountAge, checkAuthorStarredRepo } from '../checks/account.ts';
 import { diffChangedEntries, parseReadmeEntries } from '../checks/diff.ts';
 import { runEntryChecks } from '../checks/entry.ts';
 import {
+  buildSignedCommitsCheck,
   type CheckItem,
   checkBranchUpToDate,
   type PrCommit,
@@ -43,7 +44,8 @@ async function main() {
     }
   ];
 
-  const needCommits = cfg.signed_commits || cfg.pr.commits === 'check';
+  const needCommits =
+    cfg.signed_commits !== 'off' || cfg.pr.commits === 'check';
   const baseRef = arg('base-ref') || process.env.PR_BASE_REF || '';
   const [commits, prFiles, acct, starred, branchCheck] = await Promise.all([
     needCommits
@@ -67,19 +69,8 @@ async function main() {
     )
   ]);
 
-  if (cfg.signed_commits) {
-    const bad = commits.filter((c) => !c.commit.verification?.verified);
-    checks.push({
-      detail:
-        bad.length === 0
-          ? `All ${commits.length} verified`
-          : `${bad.length} unsigned commit(s)`,
-      fixHint: 'Sign commits with GPG/SSH (`git commit -S`) and force-push.',
-      id: 'signed_commits',
-      label: 'Signed Commits',
-      ok: bad.length === 0
-    });
-  }
+  const signedCheck = buildSignedCommitsCheck(commits, cfg.signed_commits);
+  if (signedCheck) checks.push(signedCheck);
 
   checks.push(
     ...validatePrConventions(

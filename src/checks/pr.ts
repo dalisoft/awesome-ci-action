@@ -20,9 +20,9 @@ export interface PrCommit {
 }
 
 const MSG_RE =
-  /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,100}$/;
+  /^(feat|fix|drop|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,100}$/;
 const BRANCH_RE =
-  /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|add|update)\/[a-z0-9][a-z0-9._-]{1,62}$/;
+  /^(feat|fix|drop|docs|style|refactor|perf|test|build|ci|chore|revert|add|update)\/[a-z0-9][a-z0-9._-]{1,62}$/;
 
 const isConventional = (preset: string): boolean => {
   const p = preset.toLowerCase().trim();
@@ -93,6 +93,25 @@ export function validatePrConventions(
   }
 
   return out;
+}
+
+export function buildSignedCommitsCheck(
+  commits: PrCommit[],
+  mode: BranchUpToDateMode
+): CheckItem | null {
+  if (mode === 'off') return null;
+  const bad = commits.filter((c) => !c.commit.verification?.verified);
+  const allVerified = bad.length === 0;
+  return {
+    detail: allVerified
+      ? `All ${commits.length} verified`
+      : `${bad.length} unsigned commit(s)${mode === 'warn' ? ' (optional)' : ''}`,
+    fixHint: 'Sign commits with GPG/SSH (`git commit -S`) and force-push.',
+    id: 'signed_commits',
+    label: 'Signed Commits',
+    ok: allVerified || mode === 'warn',
+    warn: !allVerified && mode === 'warn'
+  };
 }
 
 export function buildBranchUpToDateCheck(
