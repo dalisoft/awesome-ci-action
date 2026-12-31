@@ -20,12 +20,14 @@ export function scoreEntry(
       ? Math.max(0, Math.min(1, Number(vlm.fit_score.toFixed(4))))
       : null;
 
-  let predictedSection = '';
+  let predictedSection = vlm ? entry.section : '';
   let sectionNote: string | undefined;
 
-  if (localIndex) {
+  // Only fall back to local TF-IDF section prediction when VLM audit is unavailable;
+  // when VLM ran, it already evaluates category boundaries using criteria.extra_rules.
+  if (!vlm && localIndex) {
     const sec = localIndex.predictSection(
-      `${entry.title} ${entry.description} ${vlm?.summary || ''}`,
+      `${entry.title} ${entry.description}`,
       entry.section
     );
     if (sec) {

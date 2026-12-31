@@ -161,6 +161,32 @@ describe('config loader & verdict logic', () => {
     });
     expect(highConf.predictedSection).toBe('GPU Cloud');
     expect(highConf.sectionNote).toContain('GPU Cloud');
+
+    const withVlm = scoreEntry(
+      entry,
+      {
+        alive: true,
+        fit_score: 0.94,
+        has_free_tier: true,
+        is_open_source: false,
+        is_real_product: true,
+        pricing_model: 'freemium',
+        red_flags: [],
+        summary: 'Container platform',
+        ui_quality: 'high'
+      },
+      {
+        close: () => undefined,
+        findNearDuplicate: () => null,
+        predictSection: () => ({
+          predictedSection: 'BaaS',
+          predictedSim: 0.9,
+          targetSim: 0.2
+        })
+      }
+    );
+    expect(withVlm.predictedSection).toBe('Containers');
+    expect(withVlm.sectionNote).toBeUndefined();
   });
 
   test('enforces per-repo VLM checks (pricing, self-serve, English, API link)', () => {
