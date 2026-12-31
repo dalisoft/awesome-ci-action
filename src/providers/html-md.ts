@@ -25,7 +25,7 @@ function decodeEntities(s: string): string {
     );
 }
 
-export function htmlToMarkdown(html: string, maxLen = 6000): string {
+export function htmlToMarkdown(html: string, maxLen = 8000): string {
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
   const cleaned = main
     .replace(/<!--[\s\S]*?-->/g, ' ')

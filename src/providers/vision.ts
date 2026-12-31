@@ -77,9 +77,9 @@ export async function visionAudit(
     `PR Row/Desc: ${sanitizeText(entry.rawLine || entry.description, 320)}`,
     '</untrusted_submission>',
     '<untrusted_webpage>',
-    `Main page: ${sanitizeText(web.mainMarkdown, 4000)}`,
+    `Main page: ${sanitizeText(web.mainMarkdown, 8000)}`,
     web.pricingMarkdown
-      ? `Pricing (${web.pricingUrl}): ${sanitizeText(web.pricingMarkdown, 6500)}`
+      ? `Pricing (${web.pricingUrl}): ${sanitizeText(web.pricingMarkdown, 8000)}`
       : 'Pricing: (none)',
     '</untrusted_webpage>'
   ]

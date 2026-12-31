@@ -61,7 +61,7 @@ async function fetchPlainText(url: string): Promise<{
       redirect: 'follow',
       signal: AbortSignal.timeout(12000)
     });
-    const text = htmlToMarkdown(await res.text(), 6000);
+    const text = htmlToMarkdown(await res.text(), 8000);
     return {
       alive: res.status >= 200 && res.status < 400 && text.length > 80,
       finalUrl: res.url || url,
@@ -149,7 +149,7 @@ export async function inspectWebPages(
     alive,
     finalUrl: main.sourceURL,
     httpStatus: main.statusCode,
-    mainMarkdown: main.markdown.slice(0, 6000),
+    mainMarkdown: main.markdown.slice(0, 8000),
     mainScreenshot: main.screenshot,
     pricingMarkdown,
     pricingScreenshot,

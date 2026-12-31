@@ -64,7 +64,7 @@ export async function fetchGitHubReadme(
       r.encoding === 'base64'
         ? Buffer.from(r.content.replace(/\s+/g, ''), 'base64').toString('utf8')
         : r.content;
-    return decoded.trim().slice(0, 6000);
+    return decoded.trim().slice(0, 8000);
   } catch {
     return '';
   }
