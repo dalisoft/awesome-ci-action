@@ -105,18 +105,44 @@ export function diffChangedEntries(
   headMd: string,
   ignoredSections: string[] = []
 ): { added: ParsedEntry[]; updated: ParsedEntry[] } {
+  const baseEntries = parseReadmeEntries(baseMd, ignoredSections);
+  const headEntries = parseReadmeEntries(headMd, ignoredSections);
   const baseByKey = new Map<string, Set<string>>();
-  for (const e of parseReadmeEntries(baseMd, ignoredSections)) {
+  for (const e of baseEntries) {
     const set = baseByKey.get(e.urlKey) ?? new Set<string>();
     set.add(e.rawLine);
     baseByKey.set(e.urlKey, set);
   }
+  const remainingHeadKeys = new Map<string, number>();
+  for (const e of headEntries) {
+    remainingHeadKeys.set(e.urlKey, (remainingHeadKeys.get(e.urlKey) ?? 0) + 1);
+  }
+  const removedTitles = new Map<string, number>();
+  for (const e of baseEntries) {
+    const left = remainingHeadKeys.get(e.urlKey) ?? 0;
+    if (left > 0) {
+      remainingHeadKeys.set(e.urlKey, left - 1);
+    } else {
+      const key = e.title.toLowerCase();
+      removedTitles.set(key, (removedTitles.get(key) ?? 0) + 1);
+    }
+  }
   const added: ParsedEntry[] = [];
   const updated: ParsedEntry[] = [];
-  for (const e of parseReadmeEntries(headMd, ignoredSections)) {
+  for (const e of headEntries) {
     const prevLines = baseByKey.get(e.urlKey);
-    if (!prevLines) added.push(e);
-    else if (!prevLines.has(e.rawLine)) updated.push(e);
+    if (prevLines) {
+      if (!prevLines.has(e.rawLine)) updated.push(e);
+      continue;
+    }
+    const titleKey = e.title.toLowerCase();
+    const removedCount = removedTitles.get(titleKey) ?? 0;
+    if (removedCount > 0) {
+      removedTitles.set(titleKey, removedCount - 1);
+      updated.push(e);
+    } else {
+      added.push(e);
+    }
   }
   return { added, updated };
 }
