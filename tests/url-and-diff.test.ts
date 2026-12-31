@@ -111,4 +111,25 @@ describe('url-key & diff parser', () => {
     expect(updated).toHaveLength(1);
     expect(updated[0].title).toBe('SpotVPS');
   });
+
+  test('ignores table column padding reformatting from rumdl fmt', () => {
+    const base = [
+      '## Databases',
+      '| Name | Minimal plan |',
+      '|---|---|',
+      '| [Neon](https://neon.tech) | [Launch](https://neon.tech/pricing) (5 $/m) |',
+      '| [Turso](https://turso.tech) | [Developer](https://turso.tech/pricing) (5 $/m) |'
+    ].join('\n');
+    const head = [
+      '## Databases',
+      '| Name                               | Minimal plan                                       |',
+      '|------------------------------------|----------------------------------------------------|',
+      '| [Neon](https://neon.tech)          | [Launch](https://neon.tech/pricing) (5 $/m)        |',
+      '| [Turso](https://turso.tech)        | [Developer](https://turso.tech/pricing) (9 $/m)    |'
+    ].join('\n');
+    const { added, updated } = diffChangedEntries(base, head, []);
+    expect(added).toHaveLength(0);
+    expect(updated).toHaveLength(1);
+    expect(updated[0].title).toBe('Turso');
+  });
 });

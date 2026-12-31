@@ -128,6 +128,41 @@ describe('config loader & verdict logic', () => {
     expect(out.fitScore).toBe(0.91);
   });
 
+  test('suppresses low-confidence local section mismatch in scoreEntry', () => {
+    const entry = {
+      description: 'Container platform',
+      host: 'fly.io',
+      rawLine: '',
+      section: 'Containers',
+      title: 'Fly.io Machines',
+      url: 'https://fly.io',
+      urlKey: 'fly.io'
+    };
+    const lowConf = scoreEntry(entry, null, {
+      close: () => undefined,
+      findNearDuplicate: () => null,
+      predictSection: () => ({
+        predictedSection: 'Aggregators',
+        predictedSim: 0.42,
+        targetSim: 0.38
+      })
+    });
+    expect(lowConf.predictedSection).toBe('Containers');
+    expect(lowConf.sectionNote).toBeUndefined();
+
+    const highConf = scoreEntry(entry, null, {
+      close: () => undefined,
+      findNearDuplicate: () => null,
+      predictSection: () => ({
+        predictedSection: 'GPU Cloud',
+        predictedSim: 0.85,
+        targetSim: 0.2
+      })
+    });
+    expect(highConf.predictedSection).toBe('GPU Cloud');
+    expect(highConf.sectionNote).toContain('GPU Cloud');
+  });
+
   test('enforces per-repo VLM checks (pricing, self-serve, English, API link)', () => {
     const hostingCfg = loadConfig(
       join(import.meta.dir, '..', 'examples', 'awesome-hosting.yml')

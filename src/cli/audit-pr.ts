@@ -78,7 +78,8 @@ async function main() {
         ? checkAuthorStarredRepo(author, repo, token)
         : undefined
     ]);
-    const resolvedItems = [...prev.prevFailedChecks, ...prev.prevReasons];
+    // Only preflight failures are confirmed fixed when product-audit runs.
+    const resolvedItems = [...prev.prevFailedChecks];
 
     if (entry) {
       if (!isUpdate) {

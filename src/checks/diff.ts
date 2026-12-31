@@ -100,6 +100,15 @@ export function diffAddedEntries(
   return diffChangedEntries(baseMd, headMd, ignoredSections).added;
 }
 
+function normalizeRow(rawLine: string): string {
+  const trimmed = rawLine.trim();
+  if (!trimmed.startsWith('|')) return trimmed;
+  return trimmed
+    .split('|')
+    .map((c) => c.trim())
+    .join('|');
+}
+
 export function diffChangedEntries(
   baseMd: string,
   headMd: string,
@@ -110,7 +119,7 @@ export function diffChangedEntries(
   const baseByKey = new Map<string, Set<string>>();
   for (const e of baseEntries) {
     const set = baseByKey.get(e.urlKey) ?? new Set<string>();
-    set.add(e.rawLine);
+    set.add(normalizeRow(e.rawLine));
     baseByKey.set(e.urlKey, set);
   }
   const remainingHeadKeys = new Map<string, number>();
@@ -132,7 +141,7 @@ export function diffChangedEntries(
   for (const e of headEntries) {
     const prevLines = baseByKey.get(e.urlKey);
     if (prevLines) {
-      if (!prevLines.has(e.rawLine)) updated.push(e);
+      if (!prevLines.has(normalizeRow(e.rawLine))) updated.push(e);
       continue;
     }
     const titleKey = e.title.toLowerCase();

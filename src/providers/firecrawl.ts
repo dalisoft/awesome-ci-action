@@ -84,7 +84,7 @@ async function plainFetch(
     const p = await fetchPlainText(hintPricingUrl);
     if (p.alive) {
       pricingUrl = p.finalUrl;
-      pricingMarkdown = p.text.slice(0, 5000);
+      pricingMarkdown = p.text.slice(0, 8000);
     }
   }
   return {
@@ -139,7 +139,7 @@ export async function inspectWebPages(
         p.markdown.trim().length > 40
       ) {
         pricingUrl = found;
-        pricingMarkdown = p.markdown.slice(0, 5000);
+        pricingMarkdown = p.markdown.slice(0, 8000);
         pricingScreenshot = p.screenshot;
       }
     }

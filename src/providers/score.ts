@@ -29,13 +29,15 @@ export function scoreEntry(
       entry.section
     );
     if (sec) {
-      predictedSection = sec.predictedSection;
       const diff =
         sec.targetSim == null || sec.predictedSim - sec.targetSim > 0.12;
-      if (
-        predictedSection.toLowerCase() !== entry.section.toLowerCase() &&
-        diff
-      ) {
+      const confidentMismatch =
+        sec.predictedSection.toLowerCase() !== entry.section.toLowerCase() &&
+        diff;
+      predictedSection = confidentMismatch
+        ? sec.predictedSection
+        : entry.section || sec.predictedSection;
+      if (confidentMismatch) {
         sectionNote = `Section mismatch: submitted \`${entry.section}\`, suggested \`${predictedSection}\`.`;
       }
     }
