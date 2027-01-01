@@ -1,5 +1,6 @@
 import type { AuditConfig } from '../config/defaults.ts';
 import type { VlmAuditResult } from '../providers/vision.ts';
+import { detectCurrencyMismatch } from './currency.ts';
 import type { ParsedEntry } from './diff.ts';
 import { buildLocalIndex } from './local-index.ts';
 import type { CheckItem } from './pr.ts';
@@ -137,14 +138,15 @@ export function evaluateVlmChecks(
   ) {
     flags.push('Product requires sales contact/quota (not self-serve).');
   }
-  if (
-    !skipPricing &&
-    cfg.checks.verify_pricing_table &&
-    vlm?.price_matches_table === false
-  ) {
-    flags.push(
-      'Claimed table price/tier does not match the live pricing page.'
-    );
+  if (!skipPricing && cfg.checks.verify_pricing_table) {
+    if (vlm?.price_matches_table === false) {
+      flags.push(
+        'Claimed table price/tier does not match the live pricing page.'
+      );
+    } else {
+      const currencyMismatch = detectCurrencyMismatch(entry.rawLine, vlm);
+      if (currencyMismatch) flags.push(currencyMismatch);
+    }
   }
   if (entry.pricingUrl && /(\/api\/|\.json($|\?))/i.test(entry.pricingUrl)) {
     flags.push('Pricing link must be a web page, not an API endpoint.');

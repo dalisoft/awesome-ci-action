@@ -132,5 +132,82 @@ describe('url-key & diff parser', () => {
     expect(updated).toHaveLength(1);
     expect(updated[0].title).toBe('Turso');
     expect(updated[0].tableHeader).toBe('|Name|Minimal plan|');
+    expect(updated[0].neighborRows).toEqual([
+      '|[Neon](https://neon.tech)|[Launch](https://neon.tech/pricing) (5 $/m)|'
+    ]);
+  });
+
+  test('attaches neighboring table rows for currency & column conventions (PR #382 & #230)', () => {
+    const dbBase = [
+      '## Database',
+      '| Name | Engine | Minimal plan | Trial | Free |',
+      '|---|---|---|---|---|',
+      '| [Redis Cloud](https://redis.com) | Redis | [Fixed](https://redis.com/pricing) (5 \\$/m) | No | 30Mb |',
+      '| [Turso](https://turso.tech) | SQLite | [Developer](https://turso.tech/pricing) (5 \\$/m) | No | Yes |',
+      '| [clever cloud](https://www.clever-cloud.com) | Any | [XXS](https://www.clever-cloud.com/pricing) (€ 5.25/m) | No | 10Mb |',
+      '| [Scalingo](https://scalingo.com) | Any | [Starter](https://scalingo.com/pricing) (€ 7.2/m) | No | Yes |'
+    ].join('\n');
+    const dbHead = dbBase.replace(
+      '| [clever cloud]',
+      '| [Zektor](https://zektor.io) | PostgreSQL | [AKPG-5](https://zektor.io/pricing) (€ 5/m) | 7-Day | No |\n| [clever cloud]'
+    );
+    const dbDiff = diffChangedEntries(dbBase, dbHead, []);
+    expect(dbDiff.added).toHaveLength(1);
+    expect(dbDiff.added[0].neighborRows).toHaveLength(4);
+    expect(dbDiff.added[0].neighborRows?.[1]).toContain('Turso');
+    expect(dbDiff.added[0].neighborRows?.[2]).toContain('€ 5.25/m');
+
+    const orchBase = [
+      '## Orchestrators',
+      '| Name | Type | Minimal plan | Usage | Open Source |',
+      '|---|---|---|---|---|',
+      '| [agent-manager](https://agent-manager.dev) | TUI | - | Your sub | Yes |',
+      '| [AgentBox](https://agent-box.sh) | CLI | - | Your sub | Yes |',
+      '| [AndCode](https://github.com/yuga-hashimoto/and-code) | GUI | - | Your sub | Yes |',
+      '## Resources',
+      '- <https://codeai.sh/>'
+    ].join('\n');
+    const orchHead = orchBase.replace(
+      '| [AndCode]',
+      '| [Alook](https://alook.ai) | GUI | Free | Your sub | Yes |\n| [AndCode]'
+    );
+    const orchDiff = diffChangedEntries(orchBase, orchHead, []);
+    expect(orchDiff.added).toHaveLength(1);
+    expect(orchDiff.added[0].neighborRows).toEqual([
+      '|[agent-manager](https://agent-manager.dev)|TUI|-|Your sub|Yes|',
+      '|[AgentBox](https://agent-box.sh)|CLI|-|Your sub|Yes|',
+      '|[AndCode](https://github.com/yuga-hashimoto/and-code)|GUI|-|Your sub|Yes|'
+    ]);
+  });
+
+  test('excludes sibling PR-added rows and non-table sections from neighborRows', () => {
+    const base = [
+      '## Orchestrators',
+      '| Name | Minimal plan |',
+      '|---|---|',
+      '| [AgentBox](https://agent-box.sh) | - |',
+      '## Resources',
+      '- <https://example.org/a>'
+    ].join('\n');
+    const head = [
+      '## Orchestrators',
+      '| Name | Minimal plan |',
+      '|---|---|',
+      '| [AgentBox](https://agent-box.sh) | - |',
+      '| [Alook](https://alook.ai) | Free |',
+      '| [Other](https://other.dev) | Free |',
+      '## Resources',
+      '- <https://example.org/a>',
+      '- <https://example.org/b>'
+    ].join('\n');
+    const { added } = diffChangedEntries(base, head, []);
+    expect(added).toHaveLength(3);
+    expect(added[0].neighborRows).toEqual([
+      '|[AgentBox](https://agent-box.sh)|-|'
+    ]);
+    expect(added[1].neighborRows).toEqual([
+      '|[AgentBox](https://agent-box.sh)|-|'
+    ]);
+    expect(added[2].neighborRows).toBeUndefined();
   });
 });

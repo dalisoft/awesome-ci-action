@@ -68,3 +68,44 @@ export function parseTableRow(
     urlKey
   };
 }
+
+export function normalizeTableRow(rawLine: string): string {
+  const trimmed = rawLine.trim();
+  if (!trimmed.startsWith('|')) return trimmed;
+  return trimmed
+    .split('|')
+    .map((c) => c.trim())
+    .join('|');
+}
+
+export function attachTableNeighbors(
+  entries: ParsedEntry[],
+  excludeIndices: ReadonlySet<number> = new Set(),
+  radius = 2
+): void {
+  for (let i = 0; i < entries.length; i++) {
+    const cur = entries[i];
+    if (!cur.tableHeader) continue;
+
+    const before: string[] = [];
+    for (let j = i - 1; j >= 0 && before.length < radius; j--) {
+      const cand = entries[j];
+      if (cand.section !== cur.section || cand.tableHeader !== cur.tableHeader)
+        break;
+      if (excludeIndices.has(j) || cand.urlKey === cur.urlKey) continue;
+      before.unshift(normalizeTableRow(cand.rawLine));
+    }
+
+    const after: string[] = [];
+    for (let j = i + 1; j < entries.length && after.length < radius; j++) {
+      const cand = entries[j];
+      if (cand.section !== cur.section || cand.tableHeader !== cur.tableHeader)
+        break;
+      if (excludeIndices.has(j) || cand.urlKey === cur.urlKey) continue;
+      after.push(normalizeTableRow(cand.rawLine));
+    }
+
+    const neighbors = [...before, ...after];
+    if (neighbors.length) cur.neighborRows = neighbors;
+  }
+}

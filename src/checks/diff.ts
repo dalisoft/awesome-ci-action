@@ -1,9 +1,14 @@
 import { normalizeUrlKey } from '../config/url-key.ts';
-import { parseTableRow } from './table.ts';
+import {
+  attachTableNeighbors,
+  normalizeTableRow,
+  parseTableRow
+} from './table.ts';
 
 export interface ParsedEntry {
   description: string;
   host: string;
+  neighborRows?: string[];
   pricingUrl?: string;
   rawLine: string;
   section: string;
@@ -54,7 +59,7 @@ export function parseReadmeEntries(
       i + 1 < lines.length &&
       /^\s*\|[\s:-]+\|/.test(lines[i + 1])
     ) {
-      tableHeader = normalizeRow(line);
+      tableHeader = normalizeTableRow(line);
       continue;
     }
     const leaf = stack[stack.length - 1]?.title?.toLowerCase() || '';
@@ -112,15 +117,6 @@ export function diffAddedEntries(
   return diffChangedEntries(baseMd, headMd, ignoredSections).added;
 }
 
-function normalizeRow(rawLine: string): string {
-  const trimmed = rawLine.trim();
-  if (!trimmed.startsWith('|')) return trimmed;
-  return trimmed
-    .split('|')
-    .map((c) => c.trim())
-    .join('|');
-}
-
 export function diffChangedEntries(
   baseMd: string,
   headMd: string,
@@ -131,7 +127,7 @@ export function diffChangedEntries(
   const baseByKey = new Map<string, Set<string>>();
   for (const e of baseEntries) {
     const set = baseByKey.get(e.urlKey) ?? new Set<string>();
-    set.add(normalizeRow(e.rawLine));
+    set.add(normalizeTableRow(e.rawLine));
     baseByKey.set(e.urlKey, set);
   }
   const remainingHeadKeys = new Map<string, number>();
@@ -150,10 +146,15 @@ export function diffChangedEntries(
   }
   const added: ParsedEntry[] = [];
   const updated: ParsedEntry[] = [];
-  for (const e of headEntries) {
+  const changedIndices = new Set<number>();
+  for (let i = 0; i < headEntries.length; i++) {
+    const e = headEntries[i];
     const prevLines = baseByKey.get(e.urlKey);
     if (prevLines) {
-      if (!prevLines.has(normalizeRow(e.rawLine))) updated.push(e);
+      if (!prevLines.has(normalizeTableRow(e.rawLine))) {
+        updated.push(e);
+        changedIndices.add(i);
+      }
       continue;
     }
     const titleKey = e.title.toLowerCase();
@@ -164,6 +165,8 @@ export function diffChangedEntries(
     } else {
       added.push(e);
     }
+    changedIndices.add(i);
   }
+  attachTableNeighbors(headEntries, changedIndices);
   return { added, updated };
 }
