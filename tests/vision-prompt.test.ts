@@ -112,7 +112,7 @@ describe('currency mismatch guard & vision prompt regression cases', () => {
 
     const reasons = evaluateVlmChecks(cfg, wrongEntry, slipperyVlm);
     expect(reasons).toEqual([
-      'Currency mismatch: table lists USD, but the live pricing page uses EUR.'
+      'Currency mismatch: table lists USD, but the live pricing page bills in EUR (keep native EUR and sort by exchange rate).'
     ]);
     const outcome = resolveVerdict(cfg, {
       addedCount: 1,
@@ -155,13 +155,39 @@ describe('currency mismatch guard & vision prompt regression cases', () => {
     ).toBe('APPROVE');
   });
 
-  test('does not false-positive on dual-currency, BRL, promo USD, or Fly.io credit caveats', () => {
+  test('enforces USD/EUR-only rule: rejects BRL/GBP in table, allows converted GBP/BRL to USD/EUR, rejects USD↔EUR swap', () => {
     expect(
       detectCurrencyMismatch(
         '| [Zenifra](https://zenifra.com) | [Static](https://zenifra.com/pricing) (R$ 5.90/m) |',
         makeVlm({ notes: ['Starter tier is R$ 5.90/m billed in BRL.'] })
       )
+    ).toContain('Unsupported currency (BRL)');
+    expect(
+      detectCurrencyMismatch(
+        '| [UKHost](https://ukhost.io) | [Mini](https://ukhost.io/pricing) (£ 4/m) |',
+        makeVlm({ notes: ['The £4/m Mini tier excludes UK VAT.'] })
+      )
+    ).toContain('Unsupported currency (GBP)');
+    expect(
+      detectCurrencyMismatch(
+        '| [UKHost](https://ukhost.io) | [Mini](https://ukhost.io/pricing) (5 \\$/m) |',
+        makeVlm({ notes: ['The £4/m Mini tier excludes UK VAT.'] })
+      )
     ).toBeNull();
+    expect(
+      detectCurrencyMismatch(
+        '| [BRHost](https://brhost.com) | [Starter](https://brhost.com/pricing) (1.2 \\$/m) |',
+        makeVlm({ notes: ['Billed in BRL at R$ 5.90/m.'] })
+      )
+    ).toBeNull();
+    expect(
+      detectCurrencyMismatch(
+        '| [USHost](https://ushost.io) | [Starter](https://ushost.io/pricing) (€ 5/m) |',
+        makeVlm({ notes: ['The $5/m Starter plan includes 1GB RAM.'] })
+      )
+    ).toBe(
+      'Currency mismatch: table lists EUR, but the live pricing page bills in USD.'
+    );
     expect(
       detectCurrencyMismatch(
         '| [Dual](https://dual.io) | [Pro](https://dual.io/pricing) (5.50 \\$/m) |',
@@ -178,14 +204,6 @@ describe('currency mismatch guard & vision prompt regression cases', () => {
         })
       )
     ).toBeNull();
-    expect(
-      detectCurrencyMismatch(
-        '| [UKHost](https://ukhost.io) | [Mini](https://ukhost.io/pricing) (5 \\$/m) |',
-        makeVlm({ notes: ['The £5/m Mini tier excludes UK VAT.'] })
-      )
-    ).toBe(
-      'Currency mismatch: table lists USD, but the live pricing page uses GBP.'
-    );
   });
 
   test('PR #230 & #382 prompt includes Neighboring Rows and strict currency/convention rules', () => {
@@ -214,8 +232,11 @@ describe('currency mismatch guard & vision prompt regression cases', () => {
         pricingUrl: ''
       }
     );
-    expect(prompt).toContain('NEVER treat different currencies as equal');
+    expect(prompt).toContain(
+      'Allowed table currencies are USD ($) and EUR (€) ONLY'
+    );
     expect(prompt).toContain('€5/m ≠ $5/m');
+    expect(prompt).toContain('exchange rate as of submission date');
     expect(prompt).toContain('Neighboring Rows');
     expect(prompt).toContain(
       '|[agent-manager](https://agent-manager.dev)|TUI|-|Your sub|Yes|'
