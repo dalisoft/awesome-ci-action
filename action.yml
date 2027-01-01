@@ -59,7 +59,7 @@ runs:
     - name: Markdown lint (rumdl)
       id: lint
       continue-on-error: true
-      uses: rvben/rumdl@v0.4.4
+      uses: rvben/rumdl@v0.4.5
       with:
         config: .rumdl.toml
         command: fmt-check
